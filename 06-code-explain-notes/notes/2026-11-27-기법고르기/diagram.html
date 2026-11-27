@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>구조를 올리기 전에</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --paper:       #f5f5f5;
+      --ink:         #2d3142;
+      --muted:       #4f5d75;
+      --accent:      #bf4520;
+      --accent-tint: rgba(191,69,32,0.08);
+      --node-fill:   #ffffff;
+      --node-stroke: #2d3142;
+      --font-sans:   'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      --font-serif:  'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:   'Geist Mono', ui-monospace, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper:       #2d3142;
+        --ink:         #f5f5f5;
+        --muted:       #bfc0c0;
+        --accent:      #f08a59;
+        --accent-tint: rgba(240,138,89,0.10);
+        --node-fill:   rgba(245,245,245,0.04);
+        --node-stroke: rgba(245,245,245,0.45);
+      }
+    }
+    body { font-family: var(--font-sans); background: var(--paper); color: var(--ink); min-height: 100vh; padding: 1.5rem 1rem; }
+    .frame { max-width: 1200px; width: 100%; margin: 0 auto; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.2; margin-bottom: 1rem; }
+    .caption { color: var(--muted); font-size: 0.95rem; line-height: 1.6; margin-top: 1rem; max-width: 768px; word-break: keep-all; overflow-wrap: break-word; }
+    svg { width: 100%; min-width: 808px; display: block; }
+    .paper  { fill: var(--paper); }
+    .node   { fill: var(--node-fill); stroke: var(--node-stroke); stroke-width: 1; }
+    .node-hi{ fill: var(--accent-tint); stroke: var(--accent); stroke-width: 1.5; }
+    .line   { stroke: var(--muted); stroke-width: 1; fill: none; }
+    .head   { fill: var(--muted); }
+    .t-step { fill: var(--muted); font: 500 11px var(--font-mono); text-anchor: middle; }
+    .t-name { fill: var(--ink); font: 600 14px var(--font-sans); text-anchor: middle; }
+    .t-hi   { fill: var(--accent); font: 600 14px var(--font-sans); text-anchor: middle; }
+    .t-sub  { fill: var(--muted); font: 400 12px var(--font-sans); text-anchor: middle; }
+    .t-lbl  { fill: var(--muted); font: 500 12px var(--font-sans); text-anchor: middle; }
+    .t-lbl-l{ fill: var(--muted); font: 500 12px var(--font-sans); text-anchor: start; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">플로우차트</p>
+    <h1>구조를 올리기 전에</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 808 256" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="diagram-title diagram-desc">
+        <title id="diagram-title">구조를 올리기 전에</title>
+        <desc id="diagram-desc">가장 단순한 구조로 시작해 실패가 계속되면, 지금 구조에서 빠진 것이 있는지 먼저 보고 있으면 그것부터 채우며, 없을 때만 한 단계 올린 뒤 실패가 줄었는지 재 보고 줄지 않으면 다시 뺀다.</desc>
+        <defs>
+          <marker id="diagram-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon class="head" points="0 0, 8 3, 0 6"/></marker>
+        </defs>
+        <rect class="paper" width="100%" height="100%"/>
+
+        <!-- 화살표 (상자보다 먼저) -->
+        <line class="line" x1="148" y1="72" x2="216" y2="72" marker-end="url(#diagram-arrow)"/>
+        <line class="line" x1="380" y1="72" x2="436" y2="72" marker-end="url(#diagram-arrow)"/>
+        <line class="line" x1="584" y1="72" x2="640" y2="72" marker-end="url(#diagram-arrow)"/>
+        <line class="line" x1="300" y1="116" x2="300" y2="172" marker-end="url(#diagram-arrow)"/>
+        <line class="line" x1="724" y1="116" x2="724" y2="172" marker-end="url(#diagram-arrow)"/>
+
+        <!-- 화살표 글씨 (가림 사각형 + 글자) -->
+        <rect class="paper" x="156" y="44" width="52" height="18"/>
+        <text class="t-lbl" x="182" y="57">계속 실패</text>
+        <rect class="paper" x="390" y="44" width="36" height="18"/>
+        <text class="t-lbl" x="408" y="57">없음</text>
+        <rect class="paper" x="308" y="136" width="36" height="18"/>
+        <text class="t-lbl-l" x="312" y="149">있음</text>
+        <rect class="paper" x="732" y="136" width="48" height="18"/>
+        <text class="t-lbl-l" x="736" y="149">아니오</text>
+
+        <!-- 1 시작 -->
+        <rect class="node" x="4" y="40" width="144" height="64" rx="6"/>
+        <text class="t-name" x="76" y="68">가장 단순한 구조</text>
+        <text class="t-sub"  x="76" y="88">단일 호출부터</text>
+
+        <!-- 2 빠진 것? (강조) -->
+        <polygon class="node-hi" points="300,28 380,72 300,116 220,72"/>
+        <text class="t-hi"  x="300" y="68">빠진 것이</text>
+        <text class="t-hi"  x="300" y="86">있나?</text>
+
+        <!-- 3 그것부터 채움 -->
+        <rect class="node" x="228" y="176" width="144" height="64" rx="6"/>
+        <text class="t-name" x="300" y="204">그것부터 채움</text>
+        <text class="t-sub"  x="300" y="224">네 가지 중 빠진 것</text>
+
+        <!-- 4 한 단계 올림 -->
+        <rect class="node" x="440" y="40" width="144" height="64" rx="6"/>
+        <text class="t-name" x="512" y="68">한 단계 올림</text>
+        <text class="t-sub"  x="512" y="88">다음 구조로</text>
+
+        <!-- 5 실패가 줄었나? -->
+        <polygon class="node" points="724,28 804,72 724,116 644,72"/>
+        <text class="t-name" x="724" y="68">실패가</text>
+        <text class="t-name" x="724" y="86">줄었나?</text>
+
+        <!-- 6 다시 뺌 -->
+        <rect class="node" x="652" y="176" width="144" height="64" rx="6"/>
+        <text class="t-name" x="724" y="204">다시 뺌</text>
+        <text class="t-sub"  x="724" y="224">더한 구조를 되돌림</text>
+      </svg>
+    </div>
+    <p class="caption">구조는 단일 호출 → 연결된 흐름 → 검사·수정 루프 → 자율 에이전트 순으로 올라가요. 올리기 전에 확인할 것은 네 가지예요. 필요한 자료가 입력에 들어가나, 도구 실패가 모델에게 전달되나, 검사와 멈출 때가 정해져 있나, 이전 상태로 되돌릴 수 있나. 이 가운데 빠진 것이 있으면 그것부터 채워요. 자료가 없어서 틀리는 챗봇에 검사 루프를 달아도 틀린 답을 여러 번 만들 뿐이에요.</p>
+  </div>
+</body>
+</html>
