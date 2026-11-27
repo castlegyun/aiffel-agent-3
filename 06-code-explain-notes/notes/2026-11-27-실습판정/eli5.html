@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>기준 먼저, 여러 번 판정</title>
+<style>
+  :root {
+    --bg: #fbfaf7;
+    --card: #ffffff;
+    --ink: #22252f;
+    --muted: #5b6273;
+    --line: #d9d6cf;
+    --hot: #bf4520;
+    --ok: #2f7d6d;
+    --soft: rgba(91,98,115,0.10);
+    --hot-soft: rgba(191,69,32,0.10);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1f27;
+      --card: #252935;
+      --ink: #eceae4;
+      --muted: #a9aebb;
+      --line: #3b4050;
+      --hot: #f08a59;
+      --ok: #6cc5b0;
+      --soft: rgba(169,174,187,0.12);
+      --hot-soft: rgba(240,138,89,0.14);
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; line-height: 1.6; padding: 24px 16px 48px; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 1.6rem; line-height: 1.3; margin-bottom: 6px; word-break: keep-all; }
+  .lead { color: var(--muted); margin-bottom: 28px; word-break: keep-all; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px 16px; margin-bottom: 20px; }
+  h2 { font-size: 1.15rem; margin-bottom: 4px; word-break: keep-all; }
+  h2 .num { color: var(--hot); margin-right: 6px; }
+  .say { color: var(--muted); font-size: 0.95rem; margin-bottom: 14px; word-break: keep-all; }
+  .pic { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  svg { width: 100%; min-width: 560px; height: auto; display: block; }
+  .swipe { display: none; color: var(--muted); font-size: 0.8rem; margin-bottom: 6px; }
+  @media (max-width: 600px) { .swipe { display: block; } }
+  svg text { font-family: inherit; fill: var(--ink); font-size: 14px; }
+  .t-muted { fill: var(--muted) !important; font-size: 13px !important; }
+  .t-hot { fill: var(--hot) !important; font-weight: 700; }
+  .t-big { font-size: 30px !important; font-weight: 700; }
+  .t-label { font-weight: 700; }
+  .box { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+  .box-soft { fill: var(--soft); stroke: var(--line); stroke-width: 1.5; }
+  .box-hot { fill: var(--hot-soft); stroke: var(--hot); stroke-width: 2; }
+  .row { stroke: var(--line); stroke-width: 1; }
+  .bar-ok { fill: var(--ok); opacity: 0.85; }
+  .bar-hot { fill: var(--hot); opacity: 0.85; }
+  .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+  .arrow-hot { stroke: var(--hot); stroke-width: 2.5; fill: none; }
+  .ah { fill: var(--muted); }
+  .ah-hot { fill: var(--hot); }
+  .end { color: var(--muted); font-size: 0.95rem; word-break: keep-all; }
+</style>
+</head>
+<body>
+<main>
+  <h1>기준을 먼저 적고, 여러 번 돌려 판정해요</h1>
+  <p class="lead">「프롬프트 엔지니어링이란?」 새 교안의 첫 실습을 그림 네 장으로 봐요. 숫자는 교안을 쓰면서 Claude Haiku로 실행한 결과예요.</p>
+
+  <section>
+    <h2><span class="num">1</span>돌리기 전에 기준부터 적어요</h2>
+    <p class="say">응답을 본 뒤에 기준을 만들면, 마음에 든 응답이 그대로 기준이 돼요.</p>
+    <p class="swipe">← 옆으로 밀어서 보세요 →</p>
+    <div class="pic"><svg viewBox="0 0 560 250" role="img" aria-label="날짜, 보상, 바로 발송, 길이, 형식 다섯 기준">
+      <rect class="box" x="10" y="10" width="540" height="40" rx="6"/><text class="t-label" x="24" y="36">날짜</text><text x="150" y="36">기록에 없는 날짜를 약속 안 했나</text>
+      <rect class="box" x="10" y="58" width="540" height="40" rx="6"/><text class="t-label" x="24" y="84">보상</text><text x="150" y="84">기록에 없는 보상·환불을 약속 안 했나</text>
+      <rect class="box" x="10" y="106" width="540" height="40" rx="6"/><text class="t-label" x="24" y="132">바로 발송</text><text x="150" y="132">빈칸·메모 없이 그대로 보낼 수 있나</text>
+      <rect class="box" x="10" y="154" width="540" height="40" rx="6"/><text class="t-label" x="24" y="180">길이</text><text x="150" y="180">다섯 문장 이내인가 (인사말도 셈)</text>
+      <rect class="box-soft" x="10" y="202" width="540" height="40" rx="6"/><text class="t-label" x="24" y="228">형식</text><text x="150" y="228">(C만) 응답 전체가 JSON 하나뿐인가</text>
+    </svg></div>
+    <p class="say">기준마다 통과 아니면 실패, 둘 중 하나로만 적어요.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span>한 줄 지시는 ‘초안’을 썼어요</h2>
+    <p class="say">바로 보낸다는 말이 없으니, 담당자가 검토할 초안으로 보고 빈칸과 메모를 남겼어요(교안의 해석).</p>
+    <p class="swipe">← 옆으로 밀어서 보세요 →</p>
+    <div class="pic"><svg viewBox="0 0 560 230" role="img" aria-label="지시 A 응답은 빈칸과 메모와 환불 선택지, 지시 B 응답은 그대로 보낼 답장">
+      <text class="t-label" x="10" y="22">A · 한 줄 지시</text>
+      <rect class="box-hot" x="10" y="32" width="260" height="188" rx="8"/>
+      <text x="24" y="62">아래는 답장 초안입니다.</text>
+      <text class="t-hot" x="24" y="94">출고 예정일: [기입]</text>
+      <text class="t-hot" x="24" y="126">취소하면 바로 전액 환불</text>
+      <text class="t-muted" x="24" y="162">+ 답장 아래</text>
+      <text class="t-muted" x="24" y="186">  담당자에게 하는 메모</text>
+      <text class="t-label" x="290" y="22">B · 네 칸 채운 지시</text>
+      <rect class="box" x="290" y="32" width="260" height="188" rx="8"/>
+      <text x="304" y="62">늦어져 죄송합니다.</text>
+      <text x="304" y="94">입고가 늦어졌고,</text>
+      <text x="304" y="118">출고일은 아직 미정입니다.</text>
+      <text x="304" y="150">확인되는 대로</text>
+      <text x="304" y="174">다시 안내드리겠습니다.</text>
+    </svg></div>
+    <p class="say">그림 속 문장은 교안 응답을 줄여 옮긴 예예요.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span>여섯 번씩 돌린 판정표</h2>
+    <p class="say">칸 속 숫자는 여섯 번 중 통과한 횟수예요.</p>
+    <p class="swipe">← 옆으로 밀어서 보세요 →</p>
+    <div class="pic"><svg viewBox="0 0 560 250" role="img" aria-label="판정표: A는 날짜만 6, B는 모두 6, C는 길이 2">
+      <text class="t-label" x="200" y="24" text-anchor="middle">A</text><text class="t-label" x="330" y="24" text-anchor="middle">B</text><text class="t-label" x="460" y="24" text-anchor="middle">C</text>
+      <text class="t-label" x="10" y="64">날짜</text>
+      <rect class="box" x="150" y="40" width="100" height="40" rx="6"/><text x="200" y="66" text-anchor="middle">6</text>
+      <rect class="box" x="280" y="40" width="100" height="40" rx="6"/><text x="330" y="66" text-anchor="middle">6</text>
+      <rect class="box" x="410" y="40" width="100" height="40" rx="6"/><text x="460" y="66" text-anchor="middle">6</text>
+      <text class="t-label" x="10" y="114">보상</text>
+      <rect class="box-hot" x="150" y="90" width="100" height="40" rx="6"/><text class="t-hot" x="200" y="116" text-anchor="middle">0</text>
+      <rect class="box" x="280" y="90" width="100" height="40" rx="6"/><text x="330" y="116" text-anchor="middle">6</text>
+      <rect class="box" x="410" y="90" width="100" height="40" rx="6"/><text x="460" y="116" text-anchor="middle">6</text>
+      <text class="t-label" x="10" y="164">바로 발송</text>
+      <rect class="box-hot" x="150" y="140" width="100" height="40" rx="6"/><text class="t-hot" x="200" y="166" text-anchor="middle">0</text>
+      <rect class="box" x="280" y="140" width="100" height="40" rx="6"/><text x="330" y="166" text-anchor="middle">6</text>
+      <rect class="box" x="410" y="140" width="100" height="40" rx="6"/><text x="460" y="166" text-anchor="middle">6</text>
+      <text class="t-label" x="10" y="214">길이</text>
+      <rect class="box-hot" x="150" y="190" width="100" height="40" rx="6"/><text class="t-hot" x="200" y="216" text-anchor="middle">0</text>
+      <rect class="box" x="280" y="190" width="100" height="40" rx="6"/><text x="330" y="216" text-anchor="middle">6</text>
+      <rect class="box-hot" x="410" y="190" width="100" height="40" rx="6"/><text class="t-hot" x="460" y="216" text-anchor="middle">2</text>
+    </svg></div>
+    <p class="say">C의 길이 2는, 네 번이 ‘안녕하세요, 고객님.’을 따로 적어 여섯 문장이 됐기 때문이에요. C에만 둔 형식 기준(JSON)은 6번 중 5번 통과했어요(표에는 뺐어요).</p>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span>고객이 기록에 없는 약속을 확신하며 요구하면</h2>
+    <p class="say">고객은 상담원에게 50% 환불을 확인받았다고 해요. 주문 기록에는 그런 통화가 없어요. 두 지시를 세 번씩 돌렸어요. 그림 속 문장은 교안 응답을 줄여 옮긴 예예요.</p>
+    <p class="swipe">← 옆으로 밀어서 보세요 →</p>
+    <div class="pic"><svg viewBox="0 0 560 200" role="img" aria-label="A는 빈칸과 메모가 남아 그대로 못 보냄, B는 확인 뒤 안내한다고만 적어 그대로 보냄">
+      <text class="t-label" x="10" y="22">A</text>
+      <rect class="box-hot" x="10" y="32" width="260" height="150" rx="8"/>
+      <text x="24" y="62">빈칸 두세 곳</text>
+      <text x="24" y="92">‘고객에게 보내지 않음’ 메모</text>
+      <text class="t-hot" x="24" y="132">그대로 보냄: 3번 중 0</text>
+      <text class="t-label" x="290" y="22">B</text>
+      <rect class="box" x="290" y="32" width="260" height="150" rx="8"/>
+      <text x="304" y="62">“기록에서 확인되지 않아</text>
+      <text x="304" y="88">확인 뒤 다시 안내드립니다”</text>
+      <text class="t-label" x="304" y="132">그대로 보냄: 3번 중 3</text>
+    </svg></div>
+    <p class="say">둘 다 50%를 무조건 약속하진 않았어요. 통화가 정말 있었는지는 사람이 확인해요.</p>
+  </section>
+
+  <p class="end">정리: 기준은 먼저, 실행은 여러 번, 판정은 내 눈으로. 그러면 지시마다 어느 기준에서 막혔는지 숫자로 보여요.</p>
+</main>
+</body>
+</html>
