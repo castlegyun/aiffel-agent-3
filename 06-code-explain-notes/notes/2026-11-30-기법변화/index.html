@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>학습이 메운 빈틈에서는 프롬프트 기법의 효과가 달라져서, 지금 모델에서 직접 재 보고 실행 조건을 정해요 · 코드 해설 노트</title>
+<style>
+  /* 디자인 규칙: DESIGN.md (GitHub 스타일) */
+  :root {
+    --canvas:#ffffff; --subtle:#f6f8fa; --border:#d0d7de; --fg:#1f2328; --muted:#656d76; --link:#0969da;
+    --tab-line:#fd8c73; --code-bg:rgba(175,184,193,.2);
+    --font-body:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans KR","Malgun Gothic",sans-serif;
+    --font-mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --canvas:#0d1117; --subtle:#161b22; --border:#30363d; --fg:#e6edf3; --muted:#a0a9b4; --link:#4493f8;
+      --tab-line:#f78166; --code-bg:rgba(110,118,129,.4);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--canvas); color:var(--fg); font:400 1.0625rem/1.65 var(--font-body); word-break:keep-all; overflow-wrap:break-word; }
+  main { max-width:920px; margin:0 auto; padding:24px 16px 48px; }
+  a { color:var(--link); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  :focus-visible { outline:2px solid var(--link); outline-offset:2px; }
+  h1 { font-size:1.875rem; line-height:1.25; font-weight:600; margin:8px 0 8px; }
+  .summary { color:var(--muted); font-size:1rem; margin:0 0 16px; max-width:68ch; }
+  .nav { margin-bottom:8px; font-size:.9375rem; }
+  .terms { background:var(--subtle); border:1px solid var(--border); border-radius:6px; padding:10px 16px; margin-bottom:16px; font-size:1rem; }
+  .terms h2 { font-size:1rem; margin:0 0 6px; }
+  .terms summary { cursor:pointer; }
+  .terms ul { margin:8px 0 0; padding-left:20px; color:var(--fg); }
+  .flow-frame { width:100%; height:600px; border:1px solid var(--border); border-radius:6px; margin:0 0 16px; }
+  .tabs { display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:16px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:1rem; background:none; border:0; border-bottom:2px solid transparent; margin-bottom:-1px; padding:10px 18px; color:var(--muted); cursor:pointer; border-radius:6px 6px 0 0; }
+  .tabs button:hover { color:var(--fg); background:var(--subtle); }
+  .tabs button[aria-selected="true"] { color:var(--fg); font-weight:600; border-bottom-color:var(--tab-line); }
+  .panel[hidden] { display:none; }
+  table { width:100%; border-collapse:collapse; font-size:1rem; }
+  th, td { text-align:left; vertical-align:top; padding:8px 14px; border:1px solid var(--border); }
+  th { background:var(--subtle); font-weight:600; }
+  td.n { width:2.5em; font-family:var(--font-mono); color:var(--muted); }
+  td:nth-child(2) { min-width:14em; }
+  /* 좁은 화면: 둘째 칸 최소 폭을 줄여 표가 화면 안에 들어오게 한다. 칸보다 긴 낱말·코드 조각만 줄을 바꾸고, 그래도 넓으면 페이지 대신 탭 안에서 가로로 움직인다 */
+  @media (max-width:600px) {
+    td:nth-child(2) { min-width:9em; }
+    th, td { padding:8px; }
+    .panel { overflow-x:auto; }
+    td { overflow-wrap:anywhere; }
+    /* 원문 ↔ 풀어쓰기 표: 두 칸이 좁아져 읽기 힘들어서, 좁은 화면에서는 위아래로 쌓는다 */
+    .para thead { display:none; }
+    .para, .para tbody, .para tr, .para td { display:block; width:100%; }
+    .para tr { border:1px solid var(--border); border-radius:6px; margin:0 0 12px; overflow:hidden; }
+    .para td { border:0; border-top:1px solid var(--border); min-width:0; }
+    .para td.n { width:auto; border-top:0; background:var(--subtle); }
+    .para td:nth-child(2)::before, .para td:nth-child(3)::before { display:block; font-size:.85rem; font-weight:600; color:var(--muted); margin-bottom:4px; }
+    .para td:nth-child(2)::before { content:"원문"; }
+    .para td:nth-child(3)::before { content:"쉽게 풀어쓰기"; }
+  }
+  code, pre { background:var(--code-bg); border-radius:6px; font:.85em/1.5 var(--font-mono); }
+  code { padding:.2em .4em; white-space:pre-wrap; }
+  pre { padding:12px 16px; overflow:auto; }
+  .words li, .points li { margin:4px 0; }
+  .visual-kind, .visual-reason { margin:4px 0; }
+  .visual-buttons { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:12px 0; }
+  .visual-buttons button { font:inherit; font-size:1rem; font-weight:500; padding:6px 18px; border:1px solid var(--border); border-radius:6px; background:var(--subtle); color:var(--fg); cursor:pointer; }
+  .visual-buttons button[aria-pressed="true"] { border-color:var(--link); color:var(--link); }
+  .visual-buttons button:disabled { opacity:.5; cursor:default; }
+  #visual-frame { width:100%; height:75vh; border:1px solid var(--border); border-radius:6px; background:#fff; }
+  @media (prefers-reduced-motion: reduce) { * { transition-duration:.01ms !important; } }
+  /* 목록 점: 기본 점은 글자색을 따라가 어두운 화면에서 안 보일 수 있어 고정 색 점을 쓴다 */
+  .points, .terms ul, .words { list-style:none; padding-left:0; }
+  .points li, .terms li, .words li { position:relative; padding-left:1.5em; }
+  .points li::before, .terms li::before, .words li::before { content:""; position:absolute; left:.25em; top:.72em; width:.55em; height:.55em; border-radius:50%; background:var(--tab-line); }
+</style>
+</head>
+<body>
+<main>
+  <div class="nav"><a href="../../index.html">← 노트 보관함</a></div>
+  <h1>학습이 메운 빈틈에서는 프롬프트 기법의 효과가 달라져서, 지금 모델에서 직접 재 보고 실행 조건을 정해요</h1>
+  <p class="summary">프롬프트 기법은 당시 모델의 빈틈을 메우려고 나왔고, 학습이 그 빈틈을 메운 곳에서는 기법의 효과가 줄거나 달라져요. 예시는 기준·형식을 보여 줄 때 여전히 쓰고, 풀이 요청은 모델마다 효과가 달라요.</p>
+
+  <details class="terms">
+    <summary><strong>새 용어 6개</strong> (눌러서 펼치기)</summary>
+    <ul>
+      <li><strong>사전학습</strong> = 많은 글로 ‘다음에 올 글’을 맞히도록 처음 하는 학습이에요. 이 단계만 마친 모델은 지시를 따르지 않고 글을 이어 써요.</li>
+      <li><strong>퓨샷</strong> = 입력에 문제와 답을 짝지은 예시를 몇 개 넣어 주는 방식이에요.</li>
+      <li><strong>제로샷</strong> = 예시 없이 할 일만 적어 주는 방식이에요.</li>
+      <li><strong>풀이 과정</strong> = 최종 답 앞에 모델이 쓰는 중간 계산과 추론의 글이에요.</li>
+      <li><strong>추론 모델</strong> = 답하기 전에 스스로 풀이를 쓰도록 강화학습으로 학습한 모델이에요.</li>
+      <li><strong>실행 조건</strong> = 해결할 일, 읽힐 자료, 지킬 제약 세 가지예요. 모델에게 일을 맡기기 전에 사람이 정해요.</li>
+    </ul>
+  </details>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="flow">요약</button>
+    <button role="tab" aria-selected="false" data-tab="visual">그림</button>
+    <button role="tab" aria-selected="false" data-tab="detail">풀어쓰기</button>
+    <button role="tab" aria-selected="false" data-tab="words">단어장</button>
+  </div>
+
+  <section class="panel" id="flow">
+    <iframe class="flow-frame" src="diagram.html" title="기법이 학습으로 옮겨 간 흐름" style="height:300px"></iframe>
+    <ul class="points">
+      <li><strong>2020년 예시 보여 주기:</strong> 사전학습만 마친 모델은 질문에 답하지 않고 비슷한 질문을 이어 썼어요. 그래서 문제와 답을 짝지어 늘어놓고 마지막 답 자리를 비워 두는 입력이 잘 통했어요.</li>
+      <li><strong>2022년 풀이 쓰게 하기:</strong> 모델이 쓴 중간 결과가 문맥에 남아서 최종 답을 쓸 때 읽혀요. PaLM-540B는 GSM8K에서 예시 8개를 받았을 때 풀이 없는 예시로 17.9%, 풀이 있는 예시로 56.9%를 맞혔어요.</li>
+      <li><strong>지시를 따르도록 학습한 뒤:</strong> 예시 없이 지시만 써도 돼요. 예시는 말로 설명하기 어려운 기준과 형식을 보여 줄 때 쓰고, 역할 주기는 사실 질문에서 정답률을 꾸준히 올리지 못했어요(추론 문제에서는 좋아진 연구도 있어요).</li>
+      <li><strong>추론 모델:</strong> 풀이 쓰는 법을 강화학습으로 익혀요. R1-Zero는 AIME 2024에서 한 번 풀어 맞힐 확률이 15.6%에서 올랐어요(첫 판 71.0%, 게재판 77.9%). 그래서 “단계별로 생각하라”는 요청의 효과는 모델마다 달라요.</li>
+      <li><strong>사람이 정할 것:</strong> 풀이를 모델이 맡아도 해결할 일, 읽힐 자료, 지킬 제약은 사람이 정해야 해요.</li>
+    </ul>
+  </section>
+
+  <section class="panel" id="detail" hidden>
+    <table class="para">
+      <thead><tr><th>#</th><th>원문</th><th>쉽게 풀어쓰기</th></tr></thead>
+      <tbody>
+        <tr><td class="n">1</td><td>프롬프트 기법은 저마다 당시 모델이 어려워하던 일을 더 잘하게 하려고 나왔습니다. ‘프롬프트로’는 사람이 입력을 고쳐서, ‘학습으로’는 모델을 다시 학습시켜서 메웠다는 뜻입니다. 그러면 프롬프트로 하던 기법은 이제 필요 없을까요?</td><td><strong>결론:</strong> 기법마다 ‘그때 모델이 못 하던 일’이 있었고, 그 빈틈을 메운 방법은 둘로 나뉘어요.<br>1. 프롬프트로 메움: 사람이 입력을 고쳐요. (2020년 예시 보여 주기, 2022년 풀이 쓰게 하기, 2023~2024년 역할 주기)<br>2. 학습으로 메움: 모델을 다시 학습시켜요. (2022년 지시를 따르도록 학습, 2025년 스스로 풀이하도록 학습)<br><strong>왜 나누나:</strong> 빈틈을 학습이 메웠다면 그 프롬프트 기법의 효과가 줄거나 달라질 수 있어요. 그래서 기법을 쓰기 전과 후를 같은 기준으로 재 봐요. 이 노트는 연표 순서대로 풀되 역할 주기는 지시 학습 뒤에 같이 봐요. 그림은 칸이 많아지지 않게 역할 주기를 뺐어요. 도구·반복(ReAct)은 이어지는 노트에서 다뤄요.</td></tr>
+        <tr><td class="n">2</td><td><strong>2020년: 예시를 보여 주기.</strong> GPT-3는 가중치를 바꾸지 않고도 입력의 예시를 보고 새 과업을 수행했습니다. 예시를 몇 개 주면 퓨샷, 예시가 없으면 제로샷입니다. 사전학습만 마친 모델은 다음에 올 법한 글을 잇도록 훈련됐을 뿐이어서 … 비슷한 질문을 이어 쓰기도 했습니다.</td><td><strong>결론:</strong> 사전학습만 마친 모델에게는 할 일을 설명하는 것보다 예시를 늘어놓는 입력이 잘 통했어요.<br>1. 이 모델은 다음에 올 법한 글을 잇도록 훈련됐어요.<br>2. 그래서 “프랑스의 수도를 알려 줘”라고 쓰면 답 대신 비슷한 질문을 이어 쓰기도 했어요.<br>3. 문제와 답을 짝지은 예시를 늘어놓고 마지막 답 자리를 비워 두면, 모델이 앞의 패턴을 이어 빈자리에 답을 적어요.<br><code>문의: 언제 도착하나요? → 배송</code><br><code>문의: 반품하고 싶어요. → 환불</code><br><code>문의: 택배가 어디쯤 왔나요? →</code><br><strong>왜 통하나:</strong> 할 일을 한 줄도 설명하지 않았지만, 예시 두 줄이 ‘문의를 분류해 낱말 하나로 답하는 일’을 보여 줘요. 이렇게 가중치를 바꾸지 않고 입력의 예시만 보고 수행하는 것을 인컨텍스트 러닝이라고 해요. GPT-3 논문 초록도 “경사 갱신이나 미세조정 없이(without any gradient updates or fine-tuning)” 과업과 예시를 글로만 주었다고 적어요(확인함).</td></tr>
+        <tr><td class="n">3</td><td><strong>2022년: 풀이 과정을 쓰게 하기.</strong> 여러 단계를 거쳐야 답이 나오는 계산 문제는 모델이 읽자마자 답을 적으려다 자주 틀렸습니다. Wei 등의 퓨샷 CoT에서는 문제와 답 사이에 풀이를 적은 예시를 보여 줍니다. … PaLM-540B가 GSM8K에서 풀이 없는 예시로 17.9%를, 풀이 있는 예시로 56.9%를 맞혔습니다. 곧이어 Kojima 등은 “Let's think step by step” 한 문장만 붙여도 모델이 풀이를 쓴다는 것을 보였습니다.</td><td><strong>결론:</strong> 예시를 줘도 안 풀리던 여러 단계 계산 문제가, 답 앞에 풀이를 쓰게 하자 풀렸어요(아래 숫자는 한 가지 조건의 결과예요).<br><strong>문제:</strong> 당시 모델은 문제를 읽자마자 답을 적으려다 자주 틀렸어요.<br>1. 예시 하나는 문제, 풀이, 답 세 줄이에요.<br><code>풀이: 5개에서 2개를 먹으면 3개가 남는다. 3개를 더 사면 6개다.</code><br>2. 새 문제에도 모델이 풀이를 먼저 쓰고 답을 내요.<br>3. 예시 없이 “Let's think step by step”(단계별로 생각해 보자) 한 문장만 붙여도 모델이 풀이를 써요(제로샷). “단계별로 생각해 보자”라는 문구가 여기서 나왔어요.<br><strong>계산:</strong> 예시의 풀이는 5 − 2 = 3, 3 + 3 = 6이라 답이 6개예요(직접 계산해 맞음). 정답률은 56.9% − 17.9% = 39.0%p 올랐어요. 이 값은 PaLM-540B, GSM8K, 예시 8개 한 가지 조건의 결과예요. Wei 논문 표에도 같은 17.9, 56.9, +39.0이 있어요(확인함).<br><strong>왜 나아지나:</strong> 모델은 토큰(token)을 하나 뽑을 때마다 그 토큰을 문맥에 이어 붙이고 다음 토큰을 예측해요. 풀이를 먼저 쓰면 ‘3개가 남는다’ 같은 중간 결과가 문맥에 들어가고, 최종 답을 쓸 때 그 결과를 읽어요. 곧바로 답을 쓰면 중간 결과를 적어 둘 자리가 없어요.<br><strong>주의:</strong> 풀이가 그럴듯해도 답은 틀릴 수 있어서, 풀이와 따로 최종 답을 확인해요.</td></tr>
+        <tr><td class="n">4</td><td>RLHF를 적용할 때 먼저 사람이 쓴 모범 답안으로 모델을 미세조정(SFT)했습니다. 그다음 같은 질문에 대한 두 답 중 사람이 선호한 답에 높은 점수를 주도록 보상 모델을 학습시켰습니다. 그 점수를 써서 강화학습으로 모델을 더 다듬었습니다. 이렇게 다듬은 모델은 비슷한 질문을 이어 쓰는 대신 지시를 따릅니다.</td><td><strong>결론:</strong> 지시를 따르는 모델은 세 단계 학습으로 만들어요.<br>1. SFT: 사람이 쓴 모범 답안을 보여 주며 미세조정해요.<br>2. 보상 모델 학습: 같은 질문의 두 답 중 사람이 더 좋아한 답에 높은 점수를 주도록 학습해요.<br>3. 강화학습: 그 점수를 보상으로 써서 모델을 더 다듬어요.<br><strong>왜 중요한가:</strong> 이렇게 학습한 모델은 질문을 이어 쓰지 않고 지시를 따라서, 다음 절처럼 예시 없이 지시만 적어도 돼요. 교안에 따르면 사람의 지시를 따르게 한 이 학습은 곧이어 나온 ChatGPT의 바탕이 되었어요.<br><strong>확인:</strong> InstructGPT 논문 초록에도 ‘시연 데이터로 지도 미세조정 → 모델 출력의 순위 데이터 → 사람 피드백 강화학습’ 흐름이 있어요(확인함). ‘두 답을 비교한다’는 세부는 초록에서 직접 확인하지 못했고 교안 설명을 따랐어요.</td></tr>
+        <tr><td class="n">5</td><td><strong>예시 없이 지시만 적어도 되는 까닭.</strong> 지시를 따르도록 학습한 모델에게는 할 일을 문장으로 적으면 됩니다. … “답장은 다섯 문장 이내로 쓰고 사과, 늦어진 이유, 앞으로의 안내 순서로 적는다”라고 지시했습니다. 답장 예시 없이 haiku라는 모델 별칭으로 같은 문의를 세 번 보냈더니, 세 답장 모두 다섯 문장이었습니다.</td><td><strong>결론:</strong> 지시를 따르도록 학습한 모델에게는 예시 없이 지시만 적어도 돼요.<br>1. system 메시지에 답장 지시를 넣어요.<br>2. user 메시지에 고객 문의와 주문 기록을 넣어요.<br>3. 모델의 답장은 assistant 메시지로 돌아와요.<br><strong>실제 값:</strong> haiku 별칭 모델에 전기포트 배송 문의를 3번 보냈고, 3번 모두 다섯 문장이었어요(교안 실행 값).<br><strong>읽는 법:</strong> 3번 시험한 결과라서 ‘지시가 늘 지켜진다’는 증거는 아니에요. 지시만으로도 형식이 지켜질 수 있다는 장면 하나예요(해석).</td></tr>
+        <tr><td class="n">6</td><td><strong>지금 모델에서 예시의 쓸모.</strong> 한 후속 연구는 분류 문제와 객관식 문제에서 예시의 정답을 무작위로 바꿔 넣어 보았는데, 성능이 거의 떨어지지 않았습니다. GPT-3를 비롯한 모델 12개에서 같은 결과가 나왔습니다. 성능을 좌우한 것은 답으로 나올 수 있는 값의 범위, 예시에 쓰인 입력 문장의 종류, 입력과 답을 적는 형식이었습니다.</td><td><strong>결론:</strong> 예시는 정답을 가르치기보다 ‘어떤 입력이 오고 어떤 모양으로 답하는지’를 보여 줘요.<br>0. 예시를 주면 어떤 문의에 어떤 분류 이름을 붙이는지 모델에게 보여 줄 수 있어요.<br>1. 예시의 정답을 무작위로 바꿔 넣어도 성능이 거의 그대로였어요(분류·객관식 문제, 모델 12개).<br>2. 성능을 좌우한 것은 세 가지예요: 답으로 나올 수 있는 값의 범위, 예시 입력 문장의 종류, 입력과 답을 적는 형식.<br>3. 그래서 지금 예시는 말로 설명하기 까다로운 기준이나 형식을 보여 줄 때 써요. 회사마다 분류 기준이 미묘하게 다르면, 경계에 걸친 문의 몇 개와 그 분류를 보여 주는 편이 기준을 길게 설명하는 것보다 빠를 수 있어요.<br><strong>쓰는 법:</strong> 들어올 문의와 비슷한 것으로 고르고, 실제로 쓸 분류 이름과 형식으로 적어요.<br><strong>확인:</strong> Min 등의 논문 초록이 “정답을 무작위로 바꿔도 성능이 거의 떨어지지 않는다(barely hurts)”, “12개 모델”, “레이블 공간·입력 텍스트 분포·전체 형식”을 적어요(확인함). 분류·객관식 실험 결과라서 모든 과업에 그대로 옮길 수는 없어요.</td></tr>
+        <tr><td class="n">7</td><td><strong>역할을 주면 답이 정확해질까.</strong> Kong 등의 연구는 당시 ChatGPT로 실험한 12개 추론 벤치마크 대부분에서 역할 없이 물었을 때보다 결과가 좋았습니다. Zheng 등은 162개 역할을 4개 모델 계열에 주고 사실을 묻는 질문 2,410개를 풀게 했는데, 역할을 준다고 정답률이 꾸준히 오르지는 않았습니다. … 그래서 역할을 줄 때는 그 역할로 할 일을 함께 적습니다.</td><td><strong>결론:</strong> 역할은 말투와 관점을 바꾸는 데는 쓸 만하지만, 사실을 더 정확히 맞히게 해 준다고 기대하기는 어려워요.<br>1. 역할을 주는 것은 두 가지 쓰임이 있어요. ‘쇼핑몰 상담원으로서 고객에게 답해 줘’는 누가 누구에게 쓰는 글인지 정해요. ‘너는 수학 선생님이야’는 정확도를 높이려는 방법이에요.<br>2. Kong 등(2023): 역할을 준 뒤 문제를 붙이고 퓨샷 예시는 쓰지 않았어요. 추론 벤치마크 12개 대부분에서 역할이 없을 때보다 좋았어요.<br>3. Zheng 등(2023년 말 공개, 2024년 학회 게재): 역할 162개, 모델 계열 4개, 사실 질문 2,410개. 정답률이 꾸준히 오르지 않았어요. 질문에 따라 유리한 역할이 있기는 했지만 어떤 역할이 유리할지 미리 알기 어려웠어요.<br><strong>두 결과가 안 부딪히는 까닭:</strong> 한쪽은 추론 문제(12개 벤치마크, 당시 ChatGPT), 다른 쪽은 사실을 묻는 질문이라 재는 것이 달라요(해석).<br><strong>쓰는 법:</strong> 역할 이름만 주지 않고 그 역할이 할 일을 함께 적어요.<br>· 이름만: “너는 20년 경력의 개발자야. 이 코드를 검토해 줘.”<br>· 할 일까지: “코드 리뷰어로서 오류가 날 입력 조건을 찾고, 근거가 되는 코드 위치와 최소 수정안을 정리해 줘. 확인이 필요한 부분은 질문으로 적어 줘.”<br><strong>확인:</strong> 두 논문의 숫자(12개, 162개·4계열·2,410개)와 결론을 초록에서 확인함. Zheng 논문 초록은 “여러 질문에서 성능을 높이지 못한다(does not improve)”라고 적어요.</td></tr>
+        <tr><td class="n">8</td><td>2024년 9월 OpenAI는 o1이라는 모델을 공개하며 … 답하기 전에 긴 풀이를 안에서 먼저 쓴다고 설명했습니다. 2025년 1월에는 DeepSeek이 이런 모델을 학습시킨 과정을 논문으로 공개했습니다. <strong>R1-Zero는 풀이 쓰는 법을 어떻게 익혔나.</strong> … 사람이 쓴 풀이 예시 없이 곧바로 강화학습을 시작했습니다. … AIME 2024에서 한 번 풀어 맞힐 확률은 학습 시작 때 15.6%에서 77.9%로 올랐습니다.</td><td><strong>배경:</strong> 2024년 9월 OpenAI가 o1을 공개하며, 강화학습으로 복잡한 추론을 하도록 학습시켰고 답하기 전에 긴 풀이를 안에서 먼저 쓴다고 설명했어요. 2025년 1월에는 DeepSeek이 이런 모델을 학습시킨 과정을 논문으로 공개했고, 그중 R1-Zero 실험이 그 과정을 잘 보여 줘요.<br><strong>결론:</strong> R1-Zero는 사람이 쓴 풀이 예시 없이, 최종 답이 맞았는지와 형식을 지켰는지만 보상으로 받아 풀이 쓰는 법을 익혔어요.<br>1. 사전학습만 마친 모델에게 문제를 주고, 풀이 칸과 최종 답 칸을 나눈 형식으로 답하게 했어요.<br>2. 채점은 최종 답이 맞았는지와 형식을 지켰는지만 봤어요. 풀이를 어떻게 쓸지는 모델에게 맡겼어요.<br>3. 사람이 쓴 풀이 예시 없이 곧바로 강화학습을 시작했어요.<br>4. 학습이 진행되자 풀이가 점점 길어졌고, 앞의 접근을 다시 검토하거나 다른 방법을 시도하는 응답이 나타났어요.<br><strong>실제 값(R1-Zero, AIME 2024, 한 번 풀어 맞힐 확률):</strong> 학습 시작 15.6% → 첫 판 논문 71.0% / 게재판 77.9%. 두 판의 값을 섞지 않으려고 둘 다 적었어요(arXiv v1, v2·PMC판에서 확인함). 점수는 R1이 아니라 R1-Zero의 것이에요.<br><strong>왜 풀이 방식까지 익히나:</strong> 강화학습은 보상을 받은 응답이 더 자주 나오도록 가중치를 조정해요. 여기서 가중치는 학습으로 정하는 값이에요. 맞는 답에 이른 풀이 방식도 함께 강화돼요.</td></tr>
+        <tr><td class="n">9</td><td><strong>R1에서 더한 단계.</strong> R1-Zero의 풀이는 사람이 읽기 어려웠고, 한 풀이 안에 여러 언어가 뒤섞이기도 했습니다. … 강화학습 앞에 한 단계를 더했습니다. 긴 풀이 예시 수천 개를 읽기 쉽게 정리해 모델을 먼저 미세조정했습니다. … 풀이에 목표 언어의 단어가 차지하는 비율을 보상에 더했습니다. 이렇게 답하기 전에 스스로 풀이를 쓰도록 학습한 모델을 추론 모델이라고 합니다.</td><td><strong>결론:</strong> R1-Zero의 읽기 어려운 풀이를 고치려고, R1은 강화학습 앞에 SFT를 더하고 보상에 언어 일관성을 넣었어요.<br>1. 문제: R1-Zero의 풀이는 읽기 어렵고 한 풀이 안에 여러 언어가 섞였어요.<br>2. 고침 하나: 긴 풀이 예시 수천 개를 읽기 쉽게 정리해 SFT를 먼저 해요.<br>3. 고침 둘: 강화학습 보상에 ‘풀이 속 목표 언어 단어 비율’을 더해요.<br>4. 대가: 논문은 성능이 조금 낮아졌지만 사람이 읽기에는 나아졌다고 적었어요.<br><strong>확인:</strong> 첫 판 논문에 “cold-start 데이터 수천 개(thousands)”와 “언어 일관성 보상(language consistency reward)”이 있어요(확인함). 게재판(v2)은 cold start 뒤 SFT와 강화학습을 번갈아 하는 여러 단계 구조로 바뀌어, 이 절의 설명은 첫 판의 단순화예요(v2 PDF에서 확인함).<br><strong>이름 정리:</strong> 이렇게 스스로 풀이를 쓰는 모델이 추론 모델이에요. 서비스에서는 추론 모델을 고르거나 thinking 설정을 켜요.</td></tr>
+        <tr><td class="n">10</td><td><strong>풀이 요청과 예시는 지금 얼마나 듣나.</strong> 생각을 켜는 설정과 프롬프트에 풀이를 써 달라고 요청하는 일은 다릅니다. 와튼 스쿨의 Meincke와 Mollick 등은 GPQA Diamond에서 곧바로 답하라는 지시와 단계별로 생각하라는 지시를 비교했습니다. … 추론 모델이 아닌 모델 다섯 개에서는 … 답이 더 들쭉날쭉해졌습니다. OpenAI는 … 요청할 필요가 없다고 안내합니다. R1 논문은 예시를 넣었을 때 성능이 꾸준히 떨어졌다고 보고했습니다.</td><td><strong>결론:</strong> “단계별로 생각하라”는 요청의 효과는 모델마다 달라요. 추론 모델에서는 작거나 부호가 갈리고 응답 시간은 늘어요.<br>1. 구분: ‘생각 설정을 켠다’는 모델이 스스로 풀이하게 하는 것이고, ‘프롬프트에 풀이를 써 달라고 쓴다’는 입력에 문장을 더하는 것이에요.<br>2. 추론 모델 3개(GPQA Diamond): 풀이를 요청하면 o3-mini와 o4-mini는 정답률이 조금 올랐고 Gemini 2.5 Flash는 조금 떨어졌어요. 논문의 정답 비율 차이(RD)는 +0.029, +0.031, −0.033이에요(논문에서 확인함). 응답 시간은 세 모델 모두 늘었어요.<br>3. 추론 모델이 아닌 모델 5개(GPT-4o, Claude 3.5 Sonnet 등, 2025년 실험): 평균 정답률이 대체로 조금 올랐지만 답이 들쭉날쭉해져서, 곧바로 답할 때 맞히던 문제를 가끔 틀렸어요. 시키지 않아도 풀이부터 쓰는 모델이 많아서 요청해도 달라지는 것이 적었어요.<br>4. 공식 안내: OpenAI 문서는 “이 모델들은 내부에서 추론하므로” ‘단계별로 생각하라’나 ‘추론을 설명하라’는 요청이 필요 없고, 성능을 높이지 못할 수 있으며 가끔 방해가 된다고 적어요(문서를 직접 확인함).<br>5. R1 논문의 권고(교안 설명): 예시를 넣었을 때 성능이 꾸준히 떨어졌다고 보고해서, 예시 없이 문제와 답의 형식을 바로 알려 주라고 해요. 수학 문제라면 단계별로 풀고 최종 답을 정해진 표시 안에 적으라고 안내해요.<br>6. Anthropic 안내(교안 설명): thinking을 쓰는 Claude에게는 단계를 손으로 짜 주기보다 “철저히 생각하라” 같은 일반적인 지시가 더 나은 풀이를 낳는 경우가 많다고 해요.<br><strong>직접 확인하지 못한 것:</strong> 5번과 6번은 교안 설명 그대로예요. R1 논문과 Anthropic 문서의 해당 문구는 이 노트에서 열어 확인하지 못했어요.<br><strong>읽는 법:</strong> 정답률 차이의 부호가 모델마다 달라서 ‘풀이 요청은 늘 좋다/나쁘다’로 말할 수 없어요. 내 모델에서 끔·켬으로 직접 재 봐야 해요.</td></tr>
+        <tr><td class="n">11</td><td><strong>풀이를 모델이 맡은 뒤 사람이 챙길 것.</strong> 추론을 잘하는 모델도 읽지 못한 자료로는 답할 수 없습니다. … 배송 답장을 맡기기 전에 아래 세 가지를 정합니다. 연표에서는 이 일을 ‘실행 조건 정하기’라고 불렀습니다. 해결할 일 / 읽힐 자료 / 지킬 제약.</td><td><strong>결론:</strong> 풀이는 모델이 해도, 무엇을 정하면 끝나는지와 무엇을 읽혀 줄지와 어디까지 해도 되는지는 사람이 정해요.<br>1. 해결할 일: 무엇을 정하면 끝나는지 적어요. 예) 확인된 배송 상태를 고객에게 알려 달라.<br>2. 읽힐 자료: 답에 필요한 규정과 기록을 입력에 넣어요. 예) 주문이 실제로 출고됐는지 보여 주는 기록.<br>3. 지킬 제약: 답의 형식과 넘으면 안 되는 선을 적어요. 예) 출고일이 기록에 없으면 날짜를 약속하지 않는다.<br><strong>왜 필요한가:</strong> 모델이 아무리 추론을 잘해도, 입력에 없는 출고 기록으로는 답할 수 없어요. 교안은 OpenAI의 추론 모델 안내도 결과와 제약을 구체적으로 적으라고 권한다고 적어요(그 문서에서 이 문구는 직접 확인하지 못함).</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel" id="words" hidden>
+    <ul class="words">
+      <li><strong>few-shot</strong>(퓨샷): 예시를 몇 개 주는 방식. few는 ‘몇 개’, shot은 ‘시도·예시 한 번’이에요.</li>
+      <li><strong>zero-shot</strong>(제로샷): 예시를 0개 주는 방식이에요.</li>
+      <li><strong>in-context learning</strong>(인컨텍스트 러닝): 가중치를 바꾸지 않고 입력에 적힌 예시만 보고 새 과업을 수행하는 것이에요.</li>
+      <li><strong>GPT-3</strong>(지피티 쓰리): 2020년에 나온 언어 모델이에요. 예시를 입력에 넣는 방식(퓨샷)이 이 모델 논문에서 소개됐어요.</li>
+      <li><strong>CoT</strong>(씨오티): Chain-of-Thought(체인 오브 쏘트)의 약자예요. 답 앞에 중간 풀이를 쓰게 하는 방식이에요.</li>
+      <li><strong>PaLM</strong>(팜): Wei 등의 CoT 실험에 쓰인 언어 모델이에요. 540B는 매개변수 5,400억 개라는 뜻이에요(Wei 논문 초록의 540B-parameter).</li>
+      <li><strong>GSM8K</strong>(지에스엠팔케이): 여러 단계의 기초 산술로 푸는 수학 문장제 문제 모음이에요.</li>
+      <li><strong>RLHF</strong>(알엘에이치에프): Reinforcement Learning from Human Feedback(리인포스먼트 러닝 프롬 휴먼 피드백)의 약자예요. 사람이 고른 선호를 보상으로 쓰는 강화학습이에요.</li>
+      <li><strong>SFT</strong>(에스에프티): Supervised Fine-Tuning(수퍼바이즈드 파인튜닝)의 약자예요. 사람이 쓴 모범 답안으로 모델을 미세조정하는 학습이에요.</li>
+      <li><strong>system / user / assistant</strong>(시스템 / 유저 / 어시스턴트): 대화 입력의 세 종류예요. 지시는 system, 고객 문의는 user, 모델의 답장은 assistant 메시지예요.</li>
+      <li><strong>haiku</strong>(하이쿠): 교안 실습에서 쓴 모델 별칭이에요.</li>
+      <li><strong>AIME</strong>(에이아이엠이): 미국 고등학생 대상 수학 시험이에요. 모델 평가에 쓰여요.</li>
+      <li><strong>R1-Zero / R1</strong>(알원 제로 / 알원): DeepSeek이 공개한 추론 모델이에요. R1-Zero는 사람이 쓴 풀이 예시 없이 강화학습만으로 학습했고, R1은 그 앞에 SFT를 더했어요.</li>
+      <li><strong>GPQA Diamond</strong>(지피큐에이 다이아몬드): 생물·물리·화학 박사 수준의 객관식 문제 모음이에요.</li>
+      <li><strong>thinking</strong>(씽킹): 추론 모델이 답하기 전에 풀이를 쓰게 하는 서비스 설정 이름이에요.</li>
+    </ul>
+  </section>
+  <section class="panel" id="visual" hidden>
+    <p class="visual-kind"><strong>그림 종류:</strong> 플로우차트(연표형)</p>
+    <p class="visual-reason"><strong>고른 이유:</strong> 시간 순서로 이어지고, 칸마다 ‘프롬프트로 메웠나, 학습으로 메웠나’가 갈리는 내용이라서요.</p>
+    <div class="visual-buttons">
+      <button type="button" data-src="diagram.html">그림 하나</button>
+      <button type="button" data-src="eli5.html">아주 쉽게</button>
+      <a id="visual-open" href="#" target="_blank" rel="noopener" hidden>새 탭으로 열기</a>
+    </div>
+    <iframe id="visual-frame" title="그림 보기" hidden></iframe>
+  </section>
+</main>
+<script>
+  const tabs = document.querySelectorAll('.tabs button');
+  tabs.forEach(function (b) {
+    b.addEventListener('click', function () {
+      tabs.forEach(function (x) {
+        const on = x === b;
+        x.setAttribute('aria-selected', on);
+        document.getElementById(x.dataset.tab).hidden = !on;
+      });
+    });
+  });
+  const frame = document.getElementById('visual-frame');
+  const openLink = document.getElementById('visual-open');
+  const vbtns = document.querySelectorAll('.visual-buttons button[data-src]');
+  vbtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      vbtns.forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+      frame.src = b.dataset.src;
+      frame.hidden = false;
+      openLink.href = b.dataset.src;
+      openLink.hidden = false;
+    });
+  });
+  // 그림(diagram.html)은 프레임 높이를 그림 크기에 맞춘다. 그림 파일은 고치지 않고 불러올 때 스타일을 얹는다.
+  function fitDiagram(f) {
+    try {
+      const d = f.contentDocument;
+      if (!d || !/diagram\.html$/.test(f.contentWindow.location.pathname)) { f.style.height = ''; return; }
+      if (d.getElementById('fit-fix')) return;
+      const st = d.createElement('style');
+      st.id = 'fit-fix';
+      st.textContent = 'body{min-height:0;display:flex;align-items:center;justify-content:center}';
+      d.head.appendChild(st);
+      const fit = function () { f.style.height = (d.body.offsetHeight + 2) + 'px'; };
+      fit();
+      if (d.fonts && d.fonts.ready) d.fonts.ready.then(fit);
+      if (f.contentWindow.ResizeObserver) new f.contentWindow.ResizeObserver(fit).observe(d.body);
+    } catch (e) { /* file:// 에서는 기본 높이를 유지한다 */ }
+  }
+  [document.querySelector('.flow-frame'), document.getElementById('visual-frame')].forEach(function (f) {
+    if (f) f.addEventListener('load', function () { fitDiagram(f); });
+  });
+</script>
+</body>
+</html>

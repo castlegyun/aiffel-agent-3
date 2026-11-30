@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>배송 문의에서 도구와 루프가 도는 흐름</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --paper:       #f5f5f5;
+      --ink:         #2d3142;
+      --muted:       #4f5d75;
+      --accent:      #bf4520;
+      --accent-tint: rgba(191,69,32,0.08);
+      --node-fill:   #ffffff;
+      --node-stroke: #2d3142;
+      --font-sans:   'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      --font-serif:  'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:   'Geist Mono', ui-monospace, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper:       #2d3142;
+        --ink:         #f5f5f5;
+        --muted:       #bfc0c0;
+        --accent:      #f08a59;
+        --accent-tint: rgba(240,138,89,0.10);
+        --node-fill:   rgba(245,245,245,0.04);
+        --node-stroke: rgba(245,245,245,0.45);
+      }
+    }
+    body { font-family: var(--font-sans); background: var(--paper); color: var(--ink); min-height: 100vh; padding: 1.5rem 1rem; }
+    .frame { max-width: 1200px; width: 100%; margin: 0 auto; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.2; margin-bottom: 1rem; }
+    .caption { color: var(--muted); font-size: 0.95rem; line-height: 1.6; margin-top: 1rem; max-width: 768px; word-break: keep-all; overflow-wrap: break-word; }
+    svg { width: 100%; min-width: 800px; display: block; }
+    .paper  { fill: var(--paper); }
+    .node   { fill: var(--node-fill); stroke: var(--node-stroke); stroke-width: 1; }
+    .node-hi{ fill: var(--accent-tint); stroke: var(--accent); stroke-width: 1.5; }
+    .line   { stroke: var(--muted); stroke-width: 1; fill: none; }
+    .head   { fill: var(--muted); }
+    .t-step { fill: var(--muted); font: 500 11px var(--font-mono); text-anchor: middle; }
+    .t-name { fill: var(--ink); font: 600 14px var(--font-sans); text-anchor: middle; }
+    .t-hi   { fill: var(--accent); font: 600 14px var(--font-sans); text-anchor: middle; }
+    .t-sub  { fill: var(--muted); font: 400 12px var(--font-sans); text-anchor: middle; }
+    .t-lbl  { fill: var(--muted); font: 500 12px var(--font-sans); text-anchor: middle; }
+    .t-lbl-l{ fill: var(--muted); font: 500 12px var(--font-sans); text-anchor: start; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+    .box-l  { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+    .t-in   { fill: var(--ink); font: 600 14px var(--font-sans); text-anchor: start; }
+    .t-in-s { fill: var(--muted); font: 400 12px var(--font-sans); text-anchor: start; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">데이터 이동 구조도</p>
+    <h1>조회 도구와 확인 루프</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 810 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="diagram-title diagram-desc">
+        <title id="diagram-title">배송 문의에서 도구와 루프가 도는 흐름</title>
+        <desc id="diagram-desc">고객 문의의 주문번호로 조회 도구가 주문 상태를 가져오고, 모델이 그 상태로 답변을 쓰고, 확인에서 가져온 내용과 다르면 모델이 다시 쓰고, 맞으면 답장을 보낸다.</desc>
+        <defs>
+          <marker id="diagram-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon class="head" points="0 0, 8 3, 0 6"/></marker>
+        </defs>
+        <rect class="paper" width="100%" height="100%"/>
+        <line class="line" x1="140" y1="100" x2="166" y2="100" marker-end="url(#diagram-arrow)"/>
+        <line class="line" x1="306" y1="100" x2="332" y2="100" marker-end="url(#diagram-arrow)"/>
+        <line class="line" x1="472" y1="100" x2="498" y2="100" marker-end="url(#diagram-arrow)"/>
+        <line class="line" x1="638" y1="100" x2="664" y2="100" marker-end="url(#diagram-arrow)"/>
+        <rect class="node" x="4" y="40" width="134" height="120" rx="6"/>
+        <text class="t-step" x="71" y="64">1</text>
+        <text class="t-name" x="71" y="92">고객 문의</text>
+        <text class="t-sub" x="71" y="118">주문번호가</text>
+        <text class="t-sub" x="71" y="136">적혀 옴</text>
+        <rect class="node" x="170" y="40" width="134" height="120" rx="6"/>
+        <text class="t-step" x="237" y="64">2</text>
+        <text class="t-name" x="237" y="92">조회 도구</text>
+        <text class="t-sub" x="237" y="118">주문 상태를</text>
+        <text class="t-sub" x="237" y="136">찾아 옴</text>
+        <rect class="node-hi" x="336" y="40" width="134" height="120" rx="6"/>
+        <text class="t-step" x="403" y="64">3</text>
+        <text class="t-hi" x="403" y="92">모델</text>
+        <text class="t-sub" x="403" y="118">가져온 상태로</text>
+        <text class="t-sub" x="403" y="136">답변을 씀</text>
+        <rect class="node-hi" x="502" y="40" width="134" height="120" rx="6"/>
+        <text class="t-step" x="569" y="64">4</text>
+        <text class="t-hi" x="569" y="92">확인</text>
+        <text class="t-sub" x="569" y="118">가져온 내용과</text>
+        <text class="t-sub" x="569" y="136">답변이 맞나</text>
+        <rect class="node" x="668" y="40" width="134" height="120" rx="6"/>
+        <text class="t-step" x="735" y="64">5</text>
+        <text class="t-name" x="735" y="92">답장</text>
+        <text class="t-sub" x="735" y="118">확인을 통과한</text>
+        <text class="t-sub" x="735" y="136">글만 보냄</text>
+        <path class="line" d="M 569 162 L 569 196 L 403 196 L 403 164" marker-end="url(#diagram-arrow)"/>
+        <text class="t-lbl" x="486" y="216">틀리면 다시 쓰기 = 루프</text>
+      </svg>
+    </div>
+    <p class="caption">주황 테두리가 모델과 확인이에요. 도구(2번)는 모델이 할 수 있는 행동을 정하고, 루프(4번에서 3번으로 돌아가는 길)는 언제 검사하고 반복할지 정해요. 주문 상태는 지시에 미리 적어 두지 않고, 고객이 물었을 때 조회해요.</p>
+  </div>
+</body>
+</html>

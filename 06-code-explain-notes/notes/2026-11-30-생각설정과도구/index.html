@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>여러 단계 문항에서는 생각을 켜자 정답 횟수가 늘었지만 시간이 크게 늘었고, 사실 확인은 도구와 루프가 맡아요 · 코드 해설 노트</title>
+<style>
+  /* 디자인 규칙: DESIGN.md (GitHub 스타일) */
+  :root {
+    --canvas:#ffffff; --subtle:#f6f8fa; --border:#d0d7de; --fg:#1f2328; --muted:#656d76; --link:#0969da;
+    --tab-line:#fd8c73; --code-bg:rgba(175,184,193,.2);
+    --font-body:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans KR","Malgun Gothic",sans-serif;
+    --font-mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --canvas:#0d1117; --subtle:#161b22; --border:#30363d; --fg:#e6edf3; --muted:#a0a9b4; --link:#4493f8;
+      --tab-line:#f78166; --code-bg:rgba(110,118,129,.4);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--canvas); color:var(--fg); font:400 1.0625rem/1.65 var(--font-body); word-break:keep-all; overflow-wrap:break-word; }
+  main { max-width:920px; margin:0 auto; padding:24px 16px 48px; }
+  a { color:var(--link); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  :focus-visible { outline:2px solid var(--link); outline-offset:2px; }
+  h1 { font-size:1.875rem; line-height:1.25; font-weight:600; margin:8px 0 8px; }
+  .summary { color:var(--muted); font-size:1rem; margin:0 0 16px; max-width:68ch; }
+  .nav { margin-bottom:8px; font-size:.9375rem; }
+  .terms { background:var(--subtle); border:1px solid var(--border); border-radius:6px; padding:10px 16px; margin-bottom:16px; font-size:1rem; }
+  .terms h2 { font-size:1rem; margin:0 0 6px; }
+  .terms summary { cursor:pointer; }
+  .terms ul { margin:8px 0 0; padding-left:20px; color:var(--fg); }
+  .flow-frame { width:100%; height:600px; border:1px solid var(--border); border-radius:6px; margin:0 0 16px; }
+  .tabs { display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:16px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:1rem; background:none; border:0; border-bottom:2px solid transparent; margin-bottom:-1px; padding:10px 18px; color:var(--muted); cursor:pointer; border-radius:6px 6px 0 0; }
+  .tabs button:hover { color:var(--fg); background:var(--subtle); }
+  .tabs button[aria-selected="true"] { color:var(--fg); font-weight:600; border-bottom-color:var(--tab-line); }
+  .panel[hidden] { display:none; }
+  table { width:100%; border-collapse:collapse; font-size:1rem; }
+  th, td { text-align:left; vertical-align:top; padding:8px 14px; border:1px solid var(--border); }
+  th { background:var(--subtle); font-weight:600; }
+  td.n { width:2.5em; font-family:var(--font-mono); color:var(--muted); }
+  td:nth-child(2) { min-width:14em; }
+  /* 좁은 화면: 둘째 칸 최소 폭을 줄여 표가 화면 안에 들어오게 한다. 칸보다 긴 낱말·코드 조각만 줄을 바꾸고, 그래도 넓으면 페이지 대신 탭 안에서 가로로 움직인다 */
+  @media (max-width:600px) {
+    td:nth-child(2) { min-width:9em; }
+    th, td { padding:8px; }
+    .panel { overflow-x:auto; }
+    td { overflow-wrap:anywhere; }
+    /* 원문 ↔ 풀어쓰기 표: 두 칸이 좁아져 읽기 힘들어서, 좁은 화면에서는 위아래로 쌓는다 */
+    .para thead { display:none; }
+    .para, .para tbody, .para tr, .para td { display:block; width:100%; }
+    .para tr { border:1px solid var(--border); border-radius:6px; margin:0 0 12px; overflow:hidden; }
+    .para td { border:0; border-top:1px solid var(--border); min-width:0; }
+    .para td.n { width:auto; border-top:0; background:var(--subtle); }
+    .para td:nth-child(2)::before, .para td:nth-child(3)::before { display:block; font-size:.85rem; font-weight:600; color:var(--muted); margin-bottom:4px; }
+    .para td:nth-child(2)::before { content:"원문"; }
+    .para td:nth-child(3)::before { content:"쉽게 풀어쓰기"; }
+  }
+  code, pre { background:var(--code-bg); border-radius:6px; font:.85em/1.5 var(--font-mono); }
+  code { padding:.2em .4em; white-space:pre-wrap; }
+  pre { padding:12px 16px; overflow:auto; }
+  .words li, .points li { margin:4px 0; }
+  .visual-kind, .visual-reason { margin:4px 0; }
+  .visual-buttons { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:12px 0; }
+  .visual-buttons button { font:inherit; font-size:1rem; font-weight:500; padding:6px 18px; border:1px solid var(--border); border-radius:6px; background:var(--subtle); color:var(--fg); cursor:pointer; }
+  .visual-buttons button[aria-pressed="true"] { border-color:var(--link); color:var(--link); }
+  .visual-buttons button:disabled { opacity:.5; cursor:default; }
+  #visual-frame { width:100%; height:75vh; border:1px solid var(--border); border-radius:6px; background:#fff; }
+  @media (prefers-reduced-motion: reduce) { * { transition-duration:.01ms !important; } }
+  /* 목록 점: 기본 점은 글자색을 따라가 어두운 화면에서 안 보일 수 있어 고정 색 점을 쓴다 */
+  .points, .terms ul, .words { list-style:none; padding-left:0; }
+  .points li, .terms li, .words li { position:relative; padding-left:1.5em; }
+  .points li::before, .terms li::before, .words li::before { content:""; position:absolute; left:.25em; top:.72em; width:.55em; height:.55em; border-radius:50%; background:var(--tab-line); }
+</style>
+</head>
+<body>
+<main>
+  <div class="nav"><a href="../../index.html">← 노트 보관함</a></div>
+  <h1>여러 단계 문항에서는 생각을 켜자 정답 횟수가 늘었지만 시간이 크게 늘었고, 사실 확인은 도구와 루프가 맡아요</h1>
+  <p class="summary">수업용 Qwen3.5 4B 실측에서 여러 단계 문항은 생각을 켜자 6/21에서 20/21로 올랐지만 시간은 0.8초에서 310.5초로 늘었어요. 모델이 모르는 정보는 도구로 가져오고, 답은 루프로 검사해요.</p>
+
+  <details class="terms">
+    <summary><strong>새 용어 8개</strong> (눌러서 펼치기)</summary>
+    <ul>
+      <li><strong>생각 설정</strong> = 추론 모델이 답하기 전에 풀이를 쓰게 할지(켬) 말지(끔) 정하는 서비스 설정이에요.</li>
+      <li><strong>도구</strong> = 모델이 할 수 있는 행동과 그 권한이에요. 주문 조회, 검색, 파일 수정 같은 기능이에요.</li>
+      <li><strong>루프</strong> = 응답을 확인해서 다시 시도하거나 멈추는 절차예요. 확인과 다시 쓰기를 반복해요.</li>
+      <li><strong>하네스</strong> = 모델에게 입력을 전달하고, 모델이 고른 도구를 실제로 실행하고, 권한을 관리하고, 루프를 돌리는 프로그램이에요.</li>
+      <li><strong>에이전트</strong> = 도구의 결과를 보고 다음 행동을 고르는 시스템이에요. 분야마다 뜻이 조금씩 달라요.</li>
+      <li><strong>강화학습</strong> = 보상을 받은 행동이 더 자주 나오도록 학습하는 방법이에요.</li>
+      <li><strong>정책</strong> = 강화학습에서 어떤 수를 둘지 고르는 규칙이에요. 이 노트에서 ‘정책’은 이 뜻 하나만 써요.</li>
+      <li><strong>승인 경계</strong> = 외부로 자료를 보내거나 운영 중인 시스템을 바꾸는 것처럼 위험한 행동 앞에서 사람의 승인을 받는 지점이에요.</li>
+    </ul>
+  </details>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="flow">요약</button>
+    <button role="tab" aria-selected="false" data-tab="visual">그림</button>
+    <button role="tab" aria-selected="false" data-tab="detail">풀어쓰기</button>
+    <button role="tab" aria-selected="false" data-tab="words">단어장</button>
+  </div>
+
+  <section class="panel" id="flow">
+    <iframe class="flow-frame" src="diagram.html" title="배송 문의에서 도구와 루프가 도는 흐름" style="height:340px"></iframe>
+    <ul class="points">
+      <li><strong>실습 설계:</strong> 수업용 Qwen3.5 4B에 같은 문항·지시를 주고 생각 설정만 바꿔요. 12문항을 끔·켬 각각 3번씩, 총 72회 쟀어요.</li>
+      <li><strong>여러 단계 문항 7개:</strong> 정답 횟수가 끔 6/21에서 켬 20/21로 올랐고, 시간 중앙값은 0.8초에서 310.5초로 늘었어요(약 388배).</li>
+      <li><strong>짧은 답·분류 문항 5개:</strong> 끔·켬 모두 15/15로 같았고, 시간 중앙값만 0.7초에서 10.6초로 약 15배 늘었어요.</li>
+      <li><strong>도구와 루프:</strong> 도구는 모델이 할 수 있는 행동을, 루프는 언제 검사하고 반복할지를 정해요. 모델은 다음 행동을 고르고, 하네스가 도구 실행·권한·루프를 맡아요.</li>
+      <li><strong>얼마나 모델에게 맡길지:</strong> 고정 절차 → 조건부 선택 → 열린 계획 순으로 모델이 정하는 것이 늘어요. 늘수록 사람이 미리 정할 한도와 승인 경계도 늘어요.</li>
+    </ul>
+  </section>
+
+  <section class="panel" id="detail" hidden>
+    <table class="para">
+      <thead><tr><th>#</th><th>원문</th><th>쉽게 풀어쓰기</th></tr></thead>
+      <tbody>
+        <tr><td class="n">1</td><td>수업용 Qwen3.5 4B 모델에 같은 문항과 지시를 주고 생각 설정만 바꿉니다. 영어 리뷰의 감성을 고를 때와 여러 단계로 계산할 때, 모델에 같은 정도의 풀이 시간이 필요할까요? 문항을 보고 먼저 예상해 보세요.</td><td><strong>결론:</strong> 이 실습은 ‘어떤 문제에 생각이 필요한가’를 직접 재 보는 일이에요.<br>1. 모델, 문항, 지시는 그대로 두고 생각 설정(끔·켬)만 바꿔요.<br>2. 끔과 켬에서 답이 맞는지, 시간이 얼마나 걸리는지를 비교해요.<br>3. 실행하기 전에 ‘이 문항은 풀이가 필요할까’를 먼저 예측해요.<br><strong>왜 바꾸는 것이 하나뿐인가(해석):</strong> 둘 이상을 바꾸면 차이가 어디서 왔는지 알 수 없어요.</td></tr>
+        <tr><td class="n">2</td><td><strong>준비: 문제 풀이 벤치마크 열기.</strong> 설치에는 Git과 Node.js 18 이상이 필요합니다. (설치 명령은 macOS·Linux와 Windows PowerShell 두 가지) … ‘vLLM 서버 주소’ 칸에는 강사가 준 /v1로 끝나는 주소를 그대로 넣으세요. … 설치·실행이 안 되거나 접속 주소가 없으면 실습을 건너뛰고, 아래 두 실측으로 마무리 과제를 작성하세요.</td><td><strong>결론:</strong> 실습 화면은 설치해서 열고, 안 되면 아래 실측 결과만 읽어도 돼요.<br>1. Git과 Node.js 18 이상을 준비해요.<br>2. 교안의 설치 명령으로 벤치마크 화면(`bench-lab`)을 열어요. 명령 자체는 이 노트에 옮기지 않았어요.<br>3. ‘vLLM 서버 주소’ 칸에 강사가 준 <code>/v1</code>로 끝나는 주소를 넣어요. API 키 없는 수업용 주소를 써요.<br>4. 화면이 안 열리면 터미널에 표시된 로컬 주소(<code>127.0.0.1</code> 형태)를 브라우저에 넣어요. 설치 뒤 실행은 설치한 PowerShell에서 <code>bench-lab</code>이고, 안 되면 새 PowerShell에서 해요(macOS·Linux는 설치한 터미널에서 <code>~/.local/bin/bench-lab</code>, 새 터미널에서는 <code>bench-lab</code>).<br>5. 서버를 직접 띄울 때는 Colab을 쓰고 터널 주소 끝에 <code>/v1</code>을 붙여요. 기본 모델을 쓰면 ‘모델명’ 칸은 그대로 두고, 서버를 공유하면 대기할 수 있어요.<br>6. 설치·실행이 안 되거나 접속 주소가 없으면 실습을 건너뛰고, 실측(아래 5~6번)으로 마무리 과제를 해요.</td></tr>
+        <tr><td class="n">3</td><td><strong>실행 전에 예측하기.</strong> 12개 중 여섯 개 정도를 골라 먼저 읽으세요. 6번 리뷰 감성 분류, 9번 지문 질의응답: 입력의 어느 부분에서 답의 단서를 찾을 수 있나요? 1·2번 산술 문장제: 어떤 계산부터 해야 하나요? 5번 날짜 추론, 11번 와플 계산: 중간에 먼저 알아내야 할 값이 있나요? … MATH 3·4·12번은 생각을 켜면 한 번에 수 분이 걸렸고, 20분을 넘긴 실행도 있었습니다.</td><td><strong>결론:</strong> 실행하기 전에 문항마다 ‘답을 바로 고를 수 있나, 여러 단계를 거쳐야 하나’를 적어 둬요.<br>0. ‘문항 목록’에서 12개 중 여섯 개 정도를 골라 읽어요. 본문이 접혀 있으면 ‘문항 본문 펼치기’를 눌러요. 시간이 짧으면 6번만 골라도 돼요.<br>1. 6번(리뷰 감성 분류), 9번(지문 질의응답): 입력 안에 답의 단서가 있는지 봐요.<br>2. 1·2번(산술 문장제): 어떤 계산부터 해야 하는지 봐요.<br>3. 5번(날짜 추론), 11번(와플 계산): 중간에 먼저 알아내야 할 값이 있는지 봐요.<br>4. 예측과 이유를 개인 메모에 한 줄씩 적어요.<br><strong>직접 실행하지 않는 것:</strong> MATH 3·4·12번은 켜면 한 번에 수 분, 20분을 넘긴 실행도 있어서 실측값만 읽어요.<br><strong>왜 먼저 예측하나(해석):</strong> 예측을 안 적으면 결과를 본 뒤에 ‘그럴 줄 알았다’고 느끼기 쉬워서, 예측이 맞았는지 비교할 수 없어요.</td></tr>
+        <tr><td class="n">4</td><td><strong>한 문항을 끔과 켬으로 풀어 보기.</strong> 시간이 짧으면 6번으로 비교하세요. 시작 전에 두 실행에 쓸 총 대기 시간을 정하세요. ‘생각 끔으로 실행’과 ‘생각 켬으로 실행’을 모두 누르세요. … 정해 둔 시간 안에 끝나지 않으면 ‘중단’을 누르세요.</td><td><strong>결론:</strong> 한 문항을 끔과 켬으로 모두 풀고, 판정과 시간을 나란히 적어요.<br>0. 고른 문항에서 ‘이 문항 풀기’를 누른 뒤, ‘생각 끔으로 실행’과 ‘생각 켬으로 실행’을 모두 눌러요. 두 결과는 한 화면에서 볼 수 있고, 창 너비가 800px 이하이면 한 열로 바뀌어 켬 결과가 끔 아래에 보여요.<br>1. ‘모델에 들어간 프롬프트’에서 어떤 문제를 주고 어떤 형식으로 답하라고 했는지 읽어요.<br>2. ‘푸는 과정(생각)’에서 켠 쪽이 어떻게 풀기 시작하는지 봐요. 끈 쪽은 이 칸이 비어 있으니 ‘응답 본문’에서 답만 썼는지, 풀이까지 썼는지 확인하고, 켠 쪽의 ‘응답 본문’도 함께 읽어요.<br>3. ‘채점’에서 판정(정답, 오답, 판정 불가), 추출한 답, 걸린 시간, 출력 토큰을 끔과 켬 각각 적어요. ‘서버 대기’는 걸린 시간에 넣지 않아요.<br><strong>아래 실측을 보기 전에 한 줄:</strong> 생각을 켰을 때 정답 여부가 바뀌었는지와, 늘어난 시간을 감수할 만했는지를 적어요.<br><strong>다른 문항으로 옮길 때:</strong> 다른 문항을 고르면 비교 화면이 바뀌어요. 문항 번호, 실제 결과, 예측과 달랐던 점을 적은 뒤 화면을 옮겨요.<br><strong>안전장치:</strong> 시작 전에 총 대기 시간을 정하고, 안 끝나면 ‘중단’을 눌러요. 마친 실행의 결과와 중단 여부만 적어요.</td></tr>
+        <tr><td class="n">5</td><td><strong>내가 써 볼 모델의 성능은 어떻게 판단할까?</strong> cyankiwi/Qwen3.5-4B-AWQ-4bit 모델로 12문항을 생각 끔과 켬에서 각각 세 번씩 풀어 총 72회를 비교했습니다. 문항: 여러 단계 추론을 예상한 7개와 짧은 답·분류 중심 5개. 요청 설정: temperature=0.6, 출력 상한 32,768토큰. 채점: 응답에서 숫자, 선택지, 분류 이름, 짧은 답을 찾아 정답과 비교. 시간: 요청을 보내기 직전부터 응답이 끝날 때까지.</td><td><strong>결론:</strong> 이 비교는 같은 모델·문항·채점 기준에서 끔과 켬만 바꾼 72번의 실행이에요.<br>1. 모델: <code>cyankiwi/Qwen3.5-4B-AWQ-4bit</code>.<br>2. 문항 12개 = 여러 단계 추론을 예상한 7개(1·2번 GSM8K 산술, 3·4번 MATH 정수론, 5번 BIG-Bench Hard 날짜 추론, 11번 MATH 와플 계산, 12번 MATH 원기둥과 구) + 짧은 답·분류 중심 5개(6번 리뷰 감성, 7번 DBpedia14 설명문 분류, 8번 Natural Questions 사실 질문, 9번 SQuAD 지문 질의응답, 10번 BLiMP 문법).<br>3. 실행 횟수: 12문항 × 설정 2 × 3번 = 72회(7×3 + 7×3 + 5×3 + 5×3 = 21 + 21 + 15 + 15 = 72, 직접 계산해 맞음).<br>4. 요청 설정: <code>temperature=0.6</code>(답의 무작위 정도), 출력 상한 32,768토큰. 학생용 화면은 temperature만 0.6이고 출력 상한은 서버 기본값이에요.<br>5. 채점: 응답에서 숫자·선택지·분류 이름·짧은 답을 찾아 정답과 비교해요. 형식을 지켰는지는 따로 적어요.<br>6. 시간: 요청 직전부터 응답이 끝날 때까지를 매번 재고, 표에는 중앙값을 적어요. 화면의 ‘걸린 시간’은 첫 풀이가 도착한 때부터라서 첫 출력까지의 대기는 빠져요.<br>7. 출력 토큰: 서버가 돌려준 <code>completion_tokens</code>를 묶음과 설정별로 평균 냈어요.<br><strong>같은 문항·번호·설정·회차는 한 건만 셌어요.</strong> 요청은 최대 3건씩 동시에 보냈고, 같은 문항도 실행할 때마다 답과 시간이 달라질 수 있어요.</td></tr>
+        <tr><td class="n">6</td><td>여러 단계 추론을 예상한 문항: 끔 6 / 21, 시간 중앙값 0.8초, 평균 출력 토큰 419 / 켬 20 / 21, 310.5초, 11,071. 짧은 답·분류 중심 문항: 끔 15 / 15, 0.7초, 4 / 켬 15 / 15, 10.6초, 305. 1번 문항을 생각 켬으로 푼 세 번째 실행은 출력 상한에 걸려 … 판정 불가로 셌습니다. MATH 3·4·12번을 켰을 때 시간 중앙값은 각각 456.2초, 581.0초, 1,172.4초였습니다. 11번 와플 문제의 시간 중앙값은 끔 0.7초, 켬 92.8초였습니다.</td><td><strong>결론:</strong> 이 모델에서 생각을 켜면 여러 단계 문항은 맞히는 횟수가 크게 늘지만 시간이 수백 배 늘고, 짧은 답 문항은 시간만 늘어요.<br><strong>표 읽는 법:</strong> 줄 하나가 한 묶음의 한 설정이에요. 같은 묶음의 끔 줄과 켬 줄을 위아래로 비교해요.<br><strong>표(묶음 · 생각 · 정답 / 실행 · 시간 중앙값 · 평균 출력 토큰):</strong><br>· 여러 단계 7문항 · 끔 · 6 / 21 · 0.8초 · 419<br>· 여러 단계 7문항 · 켬 · 20 / 21 · 310.5초 · 11,071<br>· 짧은 답·분류 5문항 · 끔 · 15 / 15 · 0.7초 · 4<br>· 짧은 답·분류 5문항 · 켬 · 15 / 15 · 10.6초 · 305<br><strong>계산(직접 계산해 맞음):</strong><br>1. 여러 단계: 정답 횟수 6/21 ≈ 28.6%에서 20/21 ≈ 95.2%. 시간은 310.5 ÷ 0.8 ≈ 388배, 출력 토큰은 11,071 ÷ 419 ≈ 26.4배.<br>2. 짧은 답·분류: 정답은 15/15로 같고, 시간은 10.6 ÷ 0.7 ≈ 15.1배(교안은 ‘약 15배’).<br>3. MATH 3·4·12번을 켰을 때 시간 중앙값은 456.2초(약 7.6분), 581.0초(약 9.7분), 1,172.4초(약 19.5분)예요.<br>4. 11번 와플 문제는 끔 0.7초, 켬 92.8초예요.<br><strong>주의:</strong> 1번 문항을 켠 세 번째 실행은 출력 상한(32,768토큰)에 걸려 최종 답이 나오기 전에 멈춰서 판정 불가로 셌어요. 이 값은 이 모델과 이 12문항의 결과이고, 모든 모델의 사실이 아니에요.</td></tr>
+        <tr><td class="n">7</td><td><strong>정답과 풀이를 함께 읽기.</strong> 끔에서 모델은 GSM8K, BIG-Bench Hard, 선별 문항 11·12번에 지시대로 답만 쓰고 틀렸습니다. 반면 MATH 3·4번은 생각을 꺼도 본문에 풀이를 썼고 답도 맞혔지만, 답만 쓰라는 형식은 어겼습니다. … 날짜 추론은 끄면 답만 쓰고 틀렸고, 켜면 더 걸렸지만 맞혔습니다. 풀이 때문인지는 알 수 없습니다. 짧은 답·분류 문항은 끔과 켬 모두 15회 중 15회 맞혔습니다.</td><td><strong>결론:</strong> 표의 숫자만 보지 말고 응답을 읽으면, 틀린 까닭이 ‘풀이 없이 답만 써서’인지 보여요.<br>1. 끔에서 GSM8K, BIG-Bench Hard, 11·12번은 지시대로 답만 쓰고 틀렸어요.<br>2. MATH 3·4번은 끔에서도 본문에 풀이를 쓰고 답도 맞혔지만, 답만 쓰라는 형식은 어겼어요.<br>3. 날짜 추론은 끄면 답만 쓰고 틀렸고, 켜면 더 걸렸지만 맞혔어요. 풀이 때문에 맞은 건지는 알 수 없어요(교안 그대로).<br>4. 짧은 답·분류 묶음은 15회 모두 맞아서, 켜도 더 맞히지 못했어요.<br><strong>그래서 ‘여러 단계 문항은 켜야 맞힌다’고 단정하지 않아요:</strong> MATH 3·4번처럼 끔에서도 맞힌 문항이 있었어요(추측: 끔의 정답 6번에 이 두 문항이 들어 있을 것으로 보이지만 교안에 문항별 표는 없어요).<br><strong>11·12번이 들어온 사정:</strong> Claude Haiku 5.5에 먼저 풀려 보고 설정에 따라 맞히기도 틀리기도 해서 골랐어요. 두 문항 점수로 MATH 전체 성능을 판단할 수는 없어요.</td></tr>
+        <tr><td class="n">8</td><td><strong>시간이 남으면: 다른 문항 비교하기.</strong> 11번 와플 문제의 실측 시간을 보고, 기다릴 시간이 되면 끔과 켬으로 한 번씩 풀어 보세요. 이미 풀었다면 넘어가세요. 화면에 있는 문항만 쓰고 개인정보는 넣지 마세요.</td><td><strong>결론:</strong> 선택 과제예요. 11번은 실측으로 끔 0.7초, 켬 92.8초라서 기다릴 만한지 먼저 보고 정해요.<br>1. 답이 달라졌는지와 걸린 시간 차이를 개인 메모에 적어요.<br>2. 정해 둔 시간이 지나면 중단하고, 마친 실행의 결과와 중단 여부만 적어요.<br>3. 화면에 있는 문항만 쓰고 개인정보는 넣지 않아요.</td></tr>
+        <tr><td class="n">9</td><td><strong>2022년과 2023년: ReAct와 Reflexion.</strong> 고객 문의에는 주문번호만 적혀 오기도 합니다. 2022년에 나온 ReAct는 모델이 생각을 적다가 필요할 때 검색을 요청하는 방식입니다. 위키백과를 검색한 ReAct는 풀이만 쓰는 CoT보다 사실을 덜 지어냈지만, 정답률이 늘 오른 건 아닙니다. 논문 표 1의 PaLM-540B 비교에서는 FEVER 정확도는 ReAct가 높았고(60.9% 대 56.3%), HotpotQA 정확 일치율은 낮았습니다(27.4% 대 29.4%). 2023년에 발표된 Reflexion은 여기에 실패 기록을 더했습니다.</td><td><strong>결론:</strong> 모델이 모르는 정보는 검색 같은 행동으로 가져오게 했고, 실패했을 때는 이유를 글로 남겨 다음에 읽게 했어요.<br>1. 문제: 고객 문의에 주문번호만 적혀 오면, 모델이 배송 상태를 알려 주려고 그 번호로 주문 기록을 찾아와야 해요.<br>2. ReAct(2022): 모델이 생각을 적다가 필요할 때 검색을 요청하고, 검색 결과를 읽고 다음 행동을 골라요. 위키백과를 검색한 ReAct는 풀이만 쓰는 CoT(답 앞에 중간 풀이를 쓰게 하는 방식)보다 사실을 덜 지어냈어요(HotpotQA 표본).<br>3. 숫자(PaLM-540B, 논문 표 1): FEVER 정확도는 ReAct 60.9% 대 CoT 56.3%로 ReAct가 높았고, HotpotQA 정확 일치율(추측: 정답과 글자 그대로 같은 비율)은 27.4% 대 29.4%로 ReAct가 낮았어요. 정답률이 늘 오른 것은 아니에요. 저자들은 검색이 오류가 번지는 것도 줄인다고 봤어요.<br>4. 연표 칸의 ‘프롬프트와 프로그램으로’: 생각과 행동을 번갈아 적게 하는 것은 프롬프트의 몫이고, 모델이 적은 행동을 실제로 실행해 결과를 돌려주는 것은 프로그램의 몫이에요.<br>5. Reflexion(2023): 시도가 실패하면 무엇이 잘못됐는지 모델이 글로 정리해 두고, 다음 시도 때 그 글을 읽게 해요. 가중치를 바꾸지 않고 글로 된 피드백으로 에이전트를 나아지게 하는 방법이에요.</td></tr>
+        <tr><td class="n">10</td><td><strong>도구와 루프.</strong> 모델 바깥에서 우리가 정할 수 있는 것은 크게 네 가지입니다. 지시는 할 일을 알려 주고, 맥락은 답에 필요한 자료를 건넵니다. 나머지 둘은 도구와 루프입니다. 도구는 모델이 할 수 있는 행동을 정합니다. 루프는 언제 검사하고 반복할지 정합니다. 배송 문의 챗봇을 예로 들어 보겠습니다. …</td><td><strong>결론:</strong> 모델 바깥에서 사람이 정하는 것은 지시, 맥락, 도구, 루프 네 가지예요. 이 중 도구와 루프가 이 노트의 주제예요.<br>1. 지시: 할 일을 알려 줘요. 맥락: 답에 필요한 자료를 건네요.<br>2. 도구: 모델이 할 수 있는 행동과 그 권한이에요. 주문 조회, 검색, 파일 수정 같은 기능이에요.<br>3. 루프: 응답을 확인해서 다시 시도하거나 멈추는 절차예요.<br><strong>배송 문의 챗봇 장면:</strong><br>① 고객이 ‘내 주문은 지금 어디에 있나요?’라고 물어요. 실제 주문 상태를 봐야 답할 수 있어요.<br>② 주문번호를 받아 그 주문의 상태를 찾아 주는 조회 도구를 챗봇에 연결해요. 주문 상태를 지시에 미리 적어 두는 대신, 고객이 물었을 때 조회해요.<br>③ 가져온 상태가 ‘배송 중’이면 답변에도 ‘배송 중’이라고 써야 해요. 그래서 답변을 보내기 전에 가져온 내용과 맞는지 확인하고, 틀리면 다시 쓰게 한 뒤 같은 확인을 거쳐요.<br>④ 이 확인과 다시 쓰기의 반복이 루프예요.<br><strong>왜 도구가 필요한가(해석):</strong> 지시에 적어 둔 상태는 고객이 묻는 시점의 상태와 다를 수 있어서, 물었을 때 조회해야 맞아요.</td></tr>
+        <tr><td class="n">11</td><td><strong>에이전트가 일하는 방식.</strong> 도구와 루프가 맞물리는 모습은 Claude Code에서 볼 수 있습니다. 로그인 오류를 고쳐 달라고 하면 한 번에 답을 내놓지 않습니다. 로그를 읽고, 관련 파일을 열고, 코드를 고친 다음 테스트를 실행합니다. 테스트가 실패하면 실패한 테스트의 이름과 메시지를 읽고 다시 조사합니다. 이처럼 도구의 결과를 보고 다음 행동을 고르는 시스템을 에이전트라고 부릅니다. … 모델은 다음에 할 행동을 고릅니다. 하네스는 … 루프도 하네스에 들어 있습니다.</td><td><strong>결론:</strong> 모델은 다음 행동을 고르고, 하네스는 그 행동을 실제로 실행하고 루프를 돌려요.<br>1. 로그인 오류를 고쳐 달라고 하면 로그를 읽어요.<br>2. 관련 파일을 열어요.<br>3. 코드를 고쳐요.<br>4. 테스트를 실행해요.<br>5. 테스트가 실패하면 실패한 테스트의 이름과 메시지를 읽고 다시 조사해요. 모두 통과하면 끝내요.<br><strong>누가 무엇을 맡나:</strong><br>· 모델: 다음에 할 행동을 골라요.<br>· 하네스: 모델에게 입력을 전달하고, 모델이 고른 도구를 실제로 실행하고, 권한을 관리해요. 결과를 검사해서 한 번 더 돌지 여기서 끝낼지 정하는 루프도 하네스에 들어 있어요.<br><strong>정의:</strong> 이렇게 도구의 결과를 보고 다음 행동을 고르는 시스템을 에이전트라고 불러요.</td></tr>
+        <tr><td class="n">12</td><td><strong>에이전트라는 말은 분야마다 어떻게 쓰였을까.</strong> 게임에서 판을 보고 다음 수를 고르는 프로그램도 에이전트라고 부릅니다. 강화학습에서는 게임에서 이기면 보상을 주고, 에이전트가 더 자주 이기는 수를 두도록 훈련할 수 있습니다. 어떤 수를 둘지 고르는 규칙을 정책이라고 합니다. 고전 인공지능(AI)에서는 환경을 감지하고 행동하는 시스템을 에이전트라고 부릅니다. 소프트웨어 연구에서는 상황에 반응하며 맡은 일을 하는 프로그램도 에이전트라고 부릅니다. 다중 에이전트 연구에서는 에이전트 사이의 협력도 다룹니다.</td><td><strong>결론:</strong> ‘에이전트’는 분야마다 쓰임이 달라서, 어느 분야의 뜻인지 갈라서 읽어요.<br>1. 이 노트의 뜻(Claude Code 장면): 도구의 결과를 보고 다음 행동을 고르는 시스템.<br>2. 강화학습: 게임에서 이기면 보상을 주어, 더 자주 이기는 수를 두도록 훈련되는 대상이에요. 어떤 수를 둘지 고르는 규칙은 정책이에요(이 노트에서 ‘정책’은 이 뜻 하나만 써요).<br>3. 고전 인공지능: 환경을 감지하고 행동하는 시스템.<br>4. 소프트웨어 연구: 상황에 반응하며 맡은 일을 하는 프로그램. 다중 에이전트 연구에서는 에이전트 사이의 협력도 다뤄요.<br><strong>가중치(학습으로 정하는 값) 비교:</strong> R1-Zero는 학습 중 가중치를 바꿨어요. 여기서 본 실행 루프는 학습된 모델의 가중치를 그대로 두고 도구 결과를 다음 입력에 붙여요. 그러면 다음 행동은 누가 고를까요? 교안은 이 질문을 열어 두고 다음 절로 넘어가요. 앞의 에이전트 장면(11번 행)에서는 모델이 다음 행동을 골랐어요.</td></tr>
+        <tr><td class="n">13</td><td><strong>정해진 순서대로 할지, 모델이 고르게 할지.</strong> Anthropic은 다음 단계를 코드가 정하는 구조를 워크플로, 모델이 고르는 구조를 에이전트로 구분합니다. 실제 서비스는 대개 그 사이 어딘가에 있습니다. 고정 절차 / 조건부 선택 / 열린 계획. 오른쪽으로 갈수록 모델이 정하는 것이 많아집니다. 그만큼 사람이 미리 정해 둘 것도 늘어납니다. 그림의 승인 경계는 외부로 자료를 보내거나 운영 중인 시스템을 바꾸는 것처럼 위험한 행동을 하기 전에 사람의 승인을 받는 지점입니다.</td><td><strong>결론:</strong> 다음 단계를 코드가 정하느냐 모델이 고르느냐는 선 위의 위치예요. 모델이 정할수록 사람이 정해 둘 것도 늘어요.<br><strong>1. 고정 절차:</strong> 코드가 순서를 정해요. 모델은 각 단계의 일만 해요. 예) 문서에서 항목 뽑기 → 요약 → 검증 → 저장.<br><strong>2. 조건부 선택:</strong> 큰 순서는 정해져 있고, 세부는 모델이 골라요. 예) 어떤 파일을 읽을지, 무엇부터 조사할지.<br><strong>3. 열린 계획:</strong> 목표만 주면 모델이 계획을 세우고 다음 도구를 정해요. 예) 결과를 보면서 쓸 도구를 스스로 결정.<br><strong>읽는 법:</strong> 1번에서 3번으로 갈수록 모델이 정하는 것이 많아져요. Anthropic은 코드가 정하는 구조를 워크플로, 모델이 고르는 구조를 에이전트로 구분하고, 실제 서비스는 대개 그 사이 어딘가에 있다고 해요.<br><strong>사람이 미리 정할 것:</strong> 쓸 수 있는 도구와 작업 범위(프로그램에서 제한), 시간과 비용의 한도, 멈추는 조건이에요.<br><strong>승인 경계:</strong> 외부로 자료를 보내거나 운영 중인 시스템을 바꾸는 것처럼 위험한 행동 앞에는 사람의 승인을 받는 지점을 둬요(열린 계획 앞에 표시됨).</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel" id="words" hidden>
+    <ul class="words">
+      <li><strong>Qwen3.5 4B</strong>(큐웬 삼점오 포비): 실습에 쓴 수업용 모델이에요. 4B는 매개변수 40억 개라는 뜻으로 보여요(추측: 교안에는 풀이가 없어요).</li>
+      <li><strong>benchmark</strong>(벤치마크): 같은 문제를 같은 조건에서 풀게 하고 같은 규칙으로 채점해 모델을 비교하는 평가예요.</li>
+      <li><strong>vLLM</strong>(브이엘엘엠): 실습 화면의 ‘vLLM 서버 주소’ 칸에 넣는 서버 이름이에요. 주소는 강사가 줘요.</li>
+      <li><strong>temperature</strong>(템퍼러처): 요청에 넣는 설정값이에요. 실측은 0.6으로 보냈어요(교안에 뜻 설명은 없어요).</li>
+      <li><strong>completion_tokens</strong>(컴플리션 토큰스): 서버가 실행마다 돌려주는 출력 토큰 수예요.</li>
+      <li><strong>GSM8K / MATH / BIG-Bench Hard</strong>(지에스엠팔케이 / 매스 / 빅벤치 하드): 실습 문항의 출처예요. 이 실습에서 GSM8K는 산술 문장제, MATH는 정수론·원의 넓이·원기둥과 구 문제, BIG-Bench Hard는 날짜 추론 문항을 냈어요.</li>
+      <li><strong>ReAct</strong>(리액트): 모델이 생각을 적다가 필요할 때 검색을 요청하는 방식이에요(2022년).</li>
+      <li><strong>Reflexion</strong>(리플렉션): 실패했을 때 무엇이 잘못됐는지 글로 정리해 두고 다음 시도에 읽게 하는 방식이에요(2023년).</li>
+      <li><strong>HotpotQA / FEVER</strong>(핫팟큐에이 / 피버): ReAct 논문 표 1의 비교에 나온 자료 이름이에요(교안은 두 자료의 성격을 설명하지 않아요).</li>
+      <li><strong>CoT</strong>(씨오티): Chain-of-Thought(체인 오브 쏘트)의 약자예요. 답 앞에 중간 풀이를 쓰게 하는 방식이에요.</li>
+      <li><strong>PaLM-540B</strong>(팜 오백사십비): ReAct 논문 표 1의 비교에 쓰인 모델이에요.</li>
+      <li><strong>Claude Code</strong>(클로드 코드): 로그를 읽고 파일을 열고 코드를 고치고 테스트를 돌리는 에이전트의 예예요.</li>
+      <li><strong>workflow</strong>(워크플로): 다음 단계를 코드가 정하는 구조예요(Anthropic의 구분).</li>
+    </ul>
+  </section>
+  <section class="panel" id="visual" hidden>
+    <p class="visual-kind"><strong>그림 종류:</strong> 데이터 이동 구조도</p>
+    <p class="visual-reason"><strong>고른 이유:</strong> 문의, 조회 결과, 답장이 어디서 어디로 오가는지와 틀렸을 때 돌아가는 길이 핵심이라서요.</p>
+    <div class="visual-buttons">
+      <button type="button" data-src="diagram.html">그림 하나</button>
+      <button type="button" data-src="eli5.html">아주 쉽게</button>
+      <a id="visual-open" href="#" target="_blank" rel="noopener" hidden>새 탭으로 열기</a>
+    </div>
+    <iframe id="visual-frame" title="그림 보기" hidden></iframe>
+  </section>
+</main>
+<script>
+  const tabs = document.querySelectorAll('.tabs button');
+  tabs.forEach(function (b) {
+    b.addEventListener('click', function () {
+      tabs.forEach(function (x) {
+        const on = x === b;
+        x.setAttribute('aria-selected', on);
+        document.getElementById(x.dataset.tab).hidden = !on;
+      });
+    });
+  });
+  const frame = document.getElementById('visual-frame');
+  const openLink = document.getElementById('visual-open');
+  const vbtns = document.querySelectorAll('.visual-buttons button[data-src]');
+  vbtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      vbtns.forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+      frame.src = b.dataset.src;
+      frame.hidden = false;
+      openLink.href = b.dataset.src;
+      openLink.hidden = false;
+    });
+  });
+  // 그림(diagram.html)은 프레임 높이를 그림 크기에 맞춘다. 그림 파일은 고치지 않고 불러올 때 스타일을 얹는다.
+  function fitDiagram(f) {
+    try {
+      const d = f.contentDocument;
+      if (!d || !/diagram\.html$/.test(f.contentWindow.location.pathname)) { f.style.height = ''; return; }
+      if (d.getElementById('fit-fix')) return;
+      const st = d.createElement('style');
+      st.id = 'fit-fix';
+      st.textContent = 'body{min-height:0;display:flex;align-items:center;justify-content:center}';
+      d.head.appendChild(st);
+      const fit = function () { f.style.height = (d.body.offsetHeight + 2) + 'px'; };
+      fit();
+      if (d.fonts && d.fonts.ready) d.fonts.ready.then(fit);
+      if (f.contentWindow.ResizeObserver) new f.contentWindow.ResizeObserver(fit).observe(d.body);
+    } catch (e) { /* file:// 에서는 기본 높이를 유지한다 */ }
+  }
+  [document.querySelector('.flow-frame'), document.getElementById('visual-frame')].forEach(function (f) {
+    if (f) f.addEventListener('load', function () { fitDiagram(f); });
+  });
+</script>
+</body>
+</html>
