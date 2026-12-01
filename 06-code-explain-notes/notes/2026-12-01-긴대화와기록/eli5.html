@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>골라 넣고 메모로 넘겨요</title>
+<style>
+  :root { --bg:#fbfaf7; --card:#ffffff; --ink:#22252f; --muted:#5b6273; --line:#d9d6cf; --hot:#bf4520; --soft:rgba(91,98,115,0.10); --hot-soft:rgba(191,69,32,0.10); }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1c1f27; --card:#252935; --ink:#eceae4; --muted:#a9aebb; --line:#3b4050; --hot:#f08a59; --soft:rgba(169,174,187,0.12); --hot-soft:rgba(240,138,89,0.14); } }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif; line-height:1.6; padding:24px 16px 48px; }
+  main { max-width:760px; margin:0 auto; }
+  h1 { font-size:1.6rem; line-height:1.3; margin-bottom:6px; word-break:keep-all; }
+  .lead { color:var(--muted); margin-bottom:28px; word-break:keep-all; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px 16px; margin-bottom:20px; }
+  h2 { font-size:1.15rem; margin-bottom:4px; word-break:keep-all; }
+  h2 .num { color:var(--hot); margin-right:6px; }
+  .say { color:var(--muted); font-size:.95rem; margin-bottom:14px; word-break:keep-all; }
+  .pic { overflow-x:auto; }
+  svg { width:100%; min-width:520px; height:auto; display:block; }
+  svg text { font-family:inherit; fill:var(--ink); font-size:14px; }
+  .t-muted { fill:var(--muted) !important; font-size:13px !important; }
+  .t-hot { fill:var(--hot) !important; font-weight:700; }
+  .box { fill:var(--card); stroke:var(--line); stroke-width:1.5; }
+  .box-hot { fill:var(--hot-soft); stroke:var(--hot); stroke-width:2; }
+  .arrow { stroke:var(--muted); stroke-width:2; fill:none; }
+  .ah { fill:var(--muted); }
+  .swipe { display:none; color:var(--muted); font-size:.8rem; margin-bottom:6px; }
+  @media (max-width:600px) { .swipe { display:block; } }
+  .end { color:var(--muted); font-size:.95rem; word-break:keep-all; }
+</style>
+</head>
+<body>
+<main>
+  <h1>골라 넣고, 확인하고, 메모로 넘겨요</h1>
+  <p class="lead">대화가 길어질 때 반품 상담 챗봇에서 일어나는 일을 그림 네 장으로 봐요.</p>
+
+  <section>
+    <h2><span class="num">1</span>넣었어도 가운데 묻히면 놓칠 수 있어요</h2>
+    <p class="say">반품 규칙 전체를 넣었는데, 예외 규칙은 비슷한 글 사이 한가운데 있었고, 답에서 빠졌어요. 그래서 답이 그 규칙을 봤는지 따로 확인해요.</p>
+    <p class="swipe">← 옆으로 밀어서 보세요 →</p>
+    <div class="pic"><svg viewBox="0 0 560 110" role="img" aria-label="긴 문서 가운데에 예외 규칙이 묻혀 있다">
+      <rect class="box" x="10" y="20" width="60" height="50" rx="6"/>
+      <rect class="box" x="78" y="20" width="60" height="50" rx="6"/>
+      <rect class="box" x="146" y="20" width="60" height="50" rx="6"/>
+      <rect class="box-hot" x="214" y="20" width="132" height="50" rx="6"/><text class="t-hot" x="280" y="50" text-anchor="middle">예외 규칙</text>
+      <rect class="box" x="354" y="20" width="60" height="50" rx="6"/>
+      <rect class="box" x="422" y="20" width="60" height="50" rx="6"/>
+      <rect class="box" x="490" y="20" width="60" height="50" rx="6"/>
+      <text class="t-muted" x="280" y="96" text-anchor="middle">비슷한 예시가 이어지는 긴 문서의 한가운데</text>
+    </svg></div>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span>고쳐 말한 내용에 표시가 없으면 처음 말을 따라가요</h2>
+    <p class="say">고객이 “미개봉”이라고 했다가 “택을 뗐다”고 고쳐 말했어요. 표시가 없으면 모델이 “미개봉”으로 답할 수 있어요.</p>
+    <p class="swipe">← 옆으로 밀어서 보세요 →</p>
+    <div class="pic"><svg viewBox="0 0 560 120" role="img" aria-label="처음 말 미개봉, 고쳐 말한 택을 뗐다, 표시가 없으면 처음 말로 답함">
+      <defs><marker id="a2" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon class="ah" points="0 0,10 4,0 8"/></marker></defs>
+      <rect class="box" x="10" y="20" width="150" height="64" rx="8"/><text x="85" y="58" text-anchor="middle">“미개봉”</text>
+      <rect class="box-hot" x="205" y="20" width="150" height="64" rx="8"/><text class="t-hot" x="280" y="58" text-anchor="middle">“택을 뗐다”</text>
+      <rect class="box" x="400" y="20" width="150" height="64" rx="8"/><text x="475" y="58" text-anchor="middle">“미개봉”으로 답</text>
+      <path class="arrow" d="M 85 90 L 85 104 L 475 104 L 475 92" marker-end="url(#a2)"/>
+      <text class="t-muted" x="85" y="14" text-anchor="middle">처음 말</text>
+      <text class="t-muted" x="280" y="14" text-anchor="middle">고쳐 말함</text>
+    </svg></div>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span>이번 요청에 넣을 것만 골라요</h2>
+    <p class="say">택을 뗀 상품 문의에는 기한·예외·배송비 규칙이 필요해요. 상관없는 보상 규칙은 이번에만 빼요. 원문은 그대로 둬요.</p>
+    <p class="swipe">← 옆으로 밀어서 보세요 →</p>
+    <div class="pic"><svg viewBox="0 0 560 130" role="img" aria-label="기한, 예외, 배송비 규칙은 넣고 보상 규칙은 뺀다">
+      <defs><marker id="a3" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon class="ah" points="0 0,10 4,0 8"/></marker></defs>
+      <rect class="box-hot" x="10" y="10" width="140" height="30" rx="6"/><text class="t-hot" x="80" y="30" text-anchor="middle">기한</text>
+      <rect class="box-hot" x="10" y="48" width="140" height="30" rx="6"/><text class="t-hot" x="80" y="68" text-anchor="middle">예외</text>
+      <rect class="box-hot" x="10" y="86" width="140" height="30" rx="6"/><text class="t-hot" x="80" y="106" text-anchor="middle">배송비</text>
+      <line class="arrow" x1="156" y1="63" x2="226" y2="63" marker-end="url(#a3)"/>
+      <rect class="box" x="234" y="30" width="150" height="66" rx="8"/><text x="309" y="68" text-anchor="middle">이번 요청</text>
+      <rect class="box" x="410" y="40" width="140" height="46" rx="6" style="stroke-dasharray:5 4"/><text class="t-muted" x="480" y="68" text-anchor="middle">보상 규칙 (뺌)</text>
+    </svg></div>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span>확인한 사실과 남은 질문을 메모로 넘겨요</h2>
+    <p class="say">다음 요청에는 상담 메모 하나를 고쳐 쓰며 넘겨요. 아직 모르는 “신었는지”는 다음에 물어볼 질문으로 둬요.</p>
+    <p class="swipe">← 옆으로 밀어서 보세요 →</p>
+    <div class="pic"><svg viewBox="0 0 560 170" role="img" aria-label="상담 메모 항목: 받은 날, 적용할 규칙, 고쳐 말한 내용과 그 때, 원문 주소, 다음에 물어볼 질문">
+      <rect class="box" x="10" y="10" width="540" height="150" rx="8"/>
+      <text x="30" y="38">상담 메모</text>
+      <text class="t-muted" x="30" y="64">· 받은 날</text>
+      <text class="t-muted" x="30" y="86">· 적용할 규칙 한 줄 · 원문 주소</text>
+      <text class="t-muted" x="30" y="108">· 고쳐 말한 내용(“택을 뗐다”)과 그 때</text>
+      <rect class="box-hot" x="26" y="120" width="300" height="30" rx="6"/><text class="t-hot" x="40" y="140">다음에 물어볼 질문: 신었는지</text>
+    </svg></div>
+  </section>
+
+  <p class="end">정리: 이번에 넣을 것을 고르고, 답에서 그 규칙을 봤는지 확인하고, 확인한 사실과 남은 질문을 메모로 넘겨요.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>한 줄 질문이 요청 세 칸으로 꾸려지는 그림</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --paper:       #f5f5f5;
+      --ink:         #2d3142;
+      --muted:       #4f5d75;
+      --accent:      #bf4520;
+      --accent-tint: rgba(191,69,32,0.08);
+      --node-fill:   #ffffff;
+      --node-stroke: #2d3142;
+      --font-sans:   'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      --font-serif:  'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:   'Geist Mono', ui-monospace, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper:       #2d3142;
+        --ink:         #f5f5f5;
+        --muted:       #bfc0c0;
+        --accent:      #f08a59;
+        --accent-tint: rgba(240,138,89,0.10);
+        --node-fill:   rgba(245,245,245,0.04);
+        --node-stroke: rgba(245,245,245,0.45);
+      }
+    }
+    body { font-family: var(--font-sans); background: var(--paper); color: var(--ink); min-height: 100vh; padding: 1.5rem 1rem; }
+    .frame { max-width: 1200px; width: 100%; margin: 0 auto; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.2; margin-bottom: 1rem; }
+    .caption { color: var(--muted); font-size: 0.95rem; line-height: 1.6; margin-top: 1rem; max-width: 768px; word-break: keep-all; overflow-wrap: break-word; }
+    svg { width: 100%; min-width: 800px; display: block; }
+    .paper  { fill: var(--paper); }
+    .node   { fill: var(--node-fill); stroke: var(--node-stroke); stroke-width: 1; }
+    .node-hi{ fill: var(--accent-tint); stroke: var(--accent); stroke-width: 1.5; }
+    .group  { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
+    .line   { stroke: var(--muted); stroke-width: 1; fill: none; }
+    .head   { fill: var(--muted); }
+    .t-step { fill: var(--muted); font: 500 11px var(--font-mono); text-anchor: middle; }
+    .t-name { fill: var(--ink); font: 600 14px var(--font-sans); text-anchor: middle; }
+    .t-hi   { fill: var(--accent); font: 600 14px var(--font-sans); text-anchor: middle; }
+    .t-sub  { fill: var(--muted); font: 400 12px var(--font-sans); text-anchor: middle; }
+    .t-lbl-l{ fill: var(--muted); font: 500 12px var(--font-sans); text-anchor: start; }
+    .t-in   { fill: var(--ink); font: 600 14px var(--font-mono); text-anchor: start; }
+    .t-in-hi{ fill: var(--accent); font: 600 14px var(--font-mono); text-anchor: start; }
+    .t-in-s { fill: var(--muted); font: 400 12px var(--font-sans); text-anchor: start; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">데이터 이동 구조도</p>
+    <h1>한 줄 질문이 요청 세 칸으로 꾸려져요</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 810 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="diagram-title diagram-desc">
+        <title id="diagram-title">한 줄 질문이 요청 세 칸으로 꾸려지는 그림</title>
+        <desc id="diagram-desc">화면에 친 “한 단어로 인사” 한 줄이 system(기본 지시 약 7천 자), tools(도구 정의 약 13개), messages(CLAUDE.md 전체, skill 이름·설명, 질문) 세 칸으로 꾸려져 모델에 간다. 모델은 이번 요청에 든 것만 보고 답한다.</desc>
+        <defs>
+          <marker id="diagram-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon class="head" points="0 0, 8 3, 0 6"/></marker>
+        </defs>
+        <rect class="paper" width="100%" height="100%"/>
+
+        <rect class="node" x="4" y="75" width="150" height="120" rx="6"/>
+        <text class="t-step" x="79" y="99">1</text>
+        <text class="t-name" x="79" y="127">화면에 친 한 줄</text>
+        <text class="t-sub" x="79" y="153">“한 단어로 인사”</text>
+
+        <line class="line" x1="156" y1="135" x2="196" y2="135" marker-end="url(#diagram-arrow)"/>
+
+        <rect class="group" x="200" y="20" width="390" height="240" rx="8"/>
+        <text class="t-lbl-l" x="214" y="40">2 · 요청 본문 (대략 수만 자)</text>
+
+        <rect class="node" x="214" y="54" width="362" height="58" rx="6"/>
+        <text class="t-in" x="230" y="79">system</text>
+        <text class="t-in-s" x="230" y="99">기본 지시 · 약 7천 자</text>
+
+        <rect class="node" x="214" y="122" width="362" height="58" rx="6"/>
+        <text class="t-in" x="230" y="147">tools</text>
+        <text class="t-in-s" x="230" y="167">도구 정의 · 약 13개 (부르지 않아도 감)</text>
+
+        <rect class="node-hi" x="214" y="190" width="362" height="58" rx="6"/>
+        <text class="t-in-hi" x="230" y="215">messages</text>
+        <text class="t-in-s" x="230" y="235">CLAUDE.md 전체 + skill 이름·설명 + 질문</text>
+
+        <line class="line" x1="592" y1="135" x2="636" y2="135" marker-end="url(#diagram-arrow)"/>
+
+        <rect class="node-hi" x="640" y="75" width="166" height="120" rx="6"/>
+        <text class="t-step" x="723" y="99">3</text>
+        <text class="t-hi" x="723" y="127">모델</text>
+        <text class="t-sub" x="723" y="153">이번 요청에 든 것만</text>
+        <text class="t-sub" x="723" y="171">보고 답함</text>
+      </svg>
+    </div>
+    <p class="caption">숫자는 교안의 Claude Code 2.1.323 캡처 한 번에서 본 값이에요(외울 값 아님). skill은 이름·설명만 들어가고, 본문은 모델이 그 skill을 고른 뒤에 읽혀요.</p>
+  </div>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>요청에 든 것만 보고 답해요</title>
+<style>
+  :root { --bg:#fbfaf7; --card:#ffffff; --ink:#22252f; --muted:#5b6273; --line:#d9d6cf; --hot:#bf4520; --soft:rgba(91,98,115,0.10); --hot-soft:rgba(191,69,32,0.10); }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1c1f27; --card:#252935; --ink:#eceae4; --muted:#a9aebb; --line:#3b4050; --hot:#f08a59; --soft:rgba(169,174,187,0.12); --hot-soft:rgba(240,138,89,0.14); } }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif; line-height:1.6; padding:24px 16px 48px; }
+  main { max-width:760px; margin:0 auto; }
+  h1 { font-size:1.6rem; line-height:1.3; margin-bottom:6px; word-break:keep-all; }
+  .lead { color:var(--muted); margin-bottom:28px; word-break:keep-all; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px 16px; margin-bottom:20px; }
+  h2 { font-size:1.15rem; margin-bottom:4px; word-break:keep-all; }
+  h2 .num { color:var(--hot); margin-right:6px; }
+  .say { color:var(--muted); font-size:.95rem; margin-bottom:14px; word-break:keep-all; }
+  .pic { overflow-x:auto; }
+  svg { width:100%; min-width:520px; height:auto; display:block; }
+  svg text { font-family:inherit; fill:var(--ink); font-size:14px; }
+  .t-muted { fill:var(--muted) !important; font-size:13px !important; }
+  .t-hot { fill:var(--hot) !important; font-weight:700; }
+  .box { fill:var(--card); stroke:var(--line); stroke-width:1.5; }
+  .box-hot { fill:var(--hot-soft); stroke:var(--hot); stroke-width:2; }
+  .arrow { stroke:var(--muted); stroke-width:2; fill:none; }
+  .ah { fill:var(--muted); }
+  .no { stroke:var(--hot); stroke-width:3; }
+  .swipe { display:none; color:var(--muted); font-size:.8rem; margin-bottom:6px; }
+  @media (max-width:600px) { .swipe { display:block; } }
+  .end { color:var(--muted); font-size:.95rem; word-break:keep-all; }
+  code { background:var(--soft); padding:.1em .4em; border-radius:4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>모델은 이번 요청에 든 것만 보고 답해요</h1>
+  <p class="lead">반품 상담 챗봇 예시로, 요청에 무엇이 언제 들어가는지 그림 네 장으로 봐요.</p>
+
+  <section>
+    <h2><span class="num">1</span>넣어 준 규칙이 다르면 답이 갈릴 수 있어요</h2>
+    <p class="say">같은 질문 “택을 뗀 상품도 반품할 수 있나요?”를 두 번 보냈는데 답이 갈렸어요. 첫 요청에 예외 규칙이 빠져 있었다면 이렇게 갈릴 수 있어요. 답을 고치기 전에 요청마다 무엇이 들어갔는지 봐요.</p>
+    <p class="swipe">← 옆으로 밀어서 보세요 →</p>
+    <div class="pic"><svg viewBox="0 0 560 150" role="img" aria-label="예외 규칙이 없는 요청은 기한만 답하고, 예외 규칙이 있는 요청은 예외까지 답한다">
+      <defs><marker id="a1" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon class="ah" points="0 0,10 4,0 8"/></marker></defs>
+      <text class="t-muted" x="10" y="20">요청 1</text>
+      <rect class="box" x="10" y="28" width="90" height="40" rx="6"/><text x="55" y="53" text-anchor="middle">질문</text>
+      <rect class="box" x="108" y="28" width="110" height="40" rx="6"/><text x="163" y="53" text-anchor="middle">기한 규칙</text>
+      <line class="arrow" x1="330" y1="48" x2="368" y2="48" marker-end="url(#a1)"/>
+      <rect class="box" x="376" y="28" width="174" height="40" rx="6"/><text x="463" y="53" text-anchor="middle">기한만 따진 답</text>
+      <text class="t-muted" x="10" y="92">요청 2</text>
+      <rect class="box" x="10" y="100" width="90" height="40" rx="6"/><text x="55" y="125" text-anchor="middle">질문</text>
+      <rect class="box" x="108" y="100" width="110" height="40" rx="6"/><text x="163" y="125" text-anchor="middle">기한 규칙</text>
+      <rect class="box-hot" x="226" y="100" width="98" height="40" rx="6"/><text class="t-hot" x="275" y="125" text-anchor="middle">예외 규칙</text>
+      <line class="arrow" x1="330" y1="120" x2="368" y2="120" marker-end="url(#a1)"/>
+      <rect class="box-hot" x="376" y="100" width="174" height="40" rx="6"/><text class="t-hot" x="463" y="125" text-anchor="middle">예외까지 본 답</text>
+    </svg></div>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span>한 줄을 쳐도 세 칸이 함께 가요</h2>
+    <p class="say">“한 단어로 인사”를 보냈더니 요청 본문은 대략 수만 자였어요. 교안의 Claude Code 2.1.323 캡처 숫자예요.</p>
+    <p class="swipe">← 옆으로 밀어서 보세요 →</p>
+    <div class="pic"><svg viewBox="0 0 560 170" role="img" aria-label="system 약 7천 자, tools 약 13개, messages에 CLAUDE.md 전체와 skill 이름·설명과 질문">
+      <rect class="box" x="10" y="10" width="540" height="44" rx="6"/><text x="26" y="38">system(시스템)</text><text class="t-muted" x="220" y="38">기본 지시 · 약 7천 자</text>
+      <rect class="box" x="10" y="62" width="540" height="44" rx="6"/><text x="26" y="90">tools(툴스)</text><text class="t-muted" x="220" y="90">도구 정의 · 약 13개</text>
+      <rect class="box-hot" x="10" y="114" width="540" height="44" rx="6"/><text class="t-hot" x="26" y="142">messages(메시지스)</text><text class="t-muted" x="220" y="142">CLAUDE.md 전체 + skill 이름·설명 + 질문</text>
+    </svg></div>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span>skill(스킬)은 차례로 읽혀요</h2>
+    <p class="say">처음엔 이름과 설명만 들어가요. 고른 다음에 본문을, 필요할 때 딸린 자료를 읽어요.</p>
+    <p class="swipe">← 옆으로 밀어서 보세요 →</p>
+    <div class="pic"><svg viewBox="0 0 560 120" role="img" aria-label="이름·설명, 본문, 딸린 자료 순서로 읽힘">
+      <defs><marker id="a3" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon class="ah" points="0 0,10 4,0 8"/></marker></defs>
+      <rect class="box-hot" x="10" y="20" width="150" height="64" rx="8"/><text class="t-hot" x="85" y="58" text-anchor="middle">이름·설명</text>
+      <line class="arrow" x1="166" y1="52" x2="196" y2="52" marker-end="url(#a3)"/>
+      <rect class="box" x="205" y="20" width="150" height="64" rx="8"/><text x="280" y="58" text-anchor="middle">본문</text>
+      <line class="arrow" x1="361" y1="52" x2="391" y2="52" marker-end="url(#a3)"/>
+      <rect class="box" x="400" y="20" width="150" height="64" rx="8"/><text x="475" y="58" text-anchor="middle">딸린 자료</text>
+      <text class="t-muted" x="85" y="108" text-anchor="middle">처음부터</text>
+      <text class="t-muted" x="280" y="108" text-anchor="middle">고른 뒤</text>
+      <text class="t-muted" x="475" y="108" text-anchor="middle">필요할 때</text>
+    </svg></div>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span>바깥 글은 읽기만, 바꾸는 요청은 막혀요</h2>
+    <p class="say">포럼에 반품 규칙과 다른 환불 요구 글이 있어도 챗봇은 참고만 해요. 주문을 바꾸는 요청은 주문 시스템이 거절해요.</p>
+    <p class="swipe">← 옆으로 밀어서 보세요 →</p>
+    <div class="pic"><svg viewBox="0 0 560 120" role="img" aria-label="포럼 글을 챗봇이 읽지만 주문 시스템이 바꾸는 요청을 거절한다">
+      <defs><marker id="a4" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon class="ah" points="0 0,10 4,0 8"/></marker></defs>
+      <rect class="box" x="10" y="20" width="150" height="64" rx="8"/><text x="85" y="58" text-anchor="middle">포럼 글</text>
+      <line class="arrow" x1="166" y1="52" x2="196" y2="52" marker-end="url(#a4)"/>
+      <rect class="box" x="205" y="20" width="150" height="64" rx="8"/><text x="280" y="58" text-anchor="middle">챗봇이 읽음</text>
+      <line class="arrow" x1="361" y1="52" x2="391" y2="52" marker-end="url(#a4)"/>
+      <rect class="box-hot" x="400" y="20" width="150" height="64" rx="8"/><text class="t-hot" x="475" y="58" text-anchor="middle">주문 시스템</text>
+      <line class="no" x1="368" y1="38" x2="384" y2="66"/><line class="no" x1="384" y1="38" x2="368" y2="66"/>
+      <text class="t-muted" x="475" y="108" text-anchor="middle">바꾸는 요청 거절</text>
+      <text class="t-muted" x="280" y="108" text-anchor="middle">조회만 할 수 있음</text>
+    </svg></div>
+  </section>
+
+  <p class="end">정리: 모델은 이번 요청에 넣은 것만 보고 답해요. 답이 틀리면 답을 고치기 전에, 그 요청에 무엇이 들어갔는지부터 봐요.</p>
+</main>
+</body>
+</html>
