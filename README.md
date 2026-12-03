@@ -17,8 +17,9 @@
 | 08 | [pose-image-tool](08-pose-image-tool) | 참조 사진의 포즈(OpenPose)를 조건으로 같은 자세의 이미지를 만드는 Colab 튜토리얼 노트 | Python, FLUX.2-klein 4B, Jupyter | [README](08-pose-image-tool/README.md) |
 | 09 | [playground-3d-viewer](09-playground-3d-viewer) | 폰으로 찍은 8초 영상에서 놀이터를 3차원 알갱이(가우시안 스플랫) 장면으로 만들어 브라우저에서 돌려 보는 뷰어 | HTML, three.js, Spark, MapAnything, Colab | [▶ 뷰어 열기](https://castlegyun.github.io/aiffel-agent-3/09-playground-3d-viewer/) |
 | 10 | [lecture-to-audio](10-lecture-to-audio) | 수업 교안을 듣기용 대본으로 바꿔 음성으로 만들고, 음성 인식으로 잘못 읽힌 곳을 찾아 점검하는 PoC | Python, Piper, faster-whisper, Google Cloud TTS | [README](10-lecture-to-audio/README.md) |
+| 11 | [hermes-guide-chatbot](11-hermes-guide-chatbot) | Hermes Agent 공식 문서로만 답하는 한국어 RAG 안내 챗봇 (메인 퀘스트, 검색·답변·판정 실험) | React, Vite, EmbeddingGemma, BM25, vLLM, GitHub Pages | [▶ 챗봇 열기](https://castlegyun.github.io/hermes-guide-chatbot/) |
 
-> ▶ 표시는 브라우저에서 바로 열리는 사이트입니다. 02, 03, 09는 GitHub Pages(`https://castlegyun.github.io/aiffel-agent-3/폴더이름/`), 06은 Render입니다.
+> ▶ 표시는 브라우저에서 바로 열리는 사이트입니다. 02, 03, 09는 GitHub Pages(`https://castlegyun.github.io/aiffel-agent-3/폴더이름/`), 06은 Render, 11은 별도 저장소([hermes-guide-chatbot](https://github.com/castlegyun/hermes-guide-chatbot))의 GitHub Pages입니다.
 
 > 새 과제 추가: `05-이름/` 폴더를 만들고 위 표에 한 줄을 추가합니다.
 
